@@ -1,0 +1,130 @@
+# Notas de verificação JML (OpenJML)
+
+Registro do que foi descoberto ao rodar o OpenJML no projeto: versão, comandos, restrições e tudo o que **não** for provado (com motivo). Complementa as [diretrizes JML](jml-guidelines.md).
+
+## 1. Ambiente validado (E6-1)
+
+| Item | Valor |
+|---|---|
+| OpenJML | **21.0.29** (`openjml-ubuntu-24.04-21.0.29.zip`, releases do GitHub do OpenJML) |
+| JDK usado pelo OpenJML | o JDK 21 **embutido** no zip (pasta `jdk/`) — não depende do JDK do sistema |
+| Provador | Z3 5.1.0 (embutido, pasta `Solvers-linux/`) |
+| Sistema | Ubuntu 26.04 no WSL2 (Windows), `amd64`. O build para Ubuntu 24.04 funciona no 26.04 |
+| JDK do Maven | OpenJDK 21.0.13 + Maven 3.9.12 (`mvn test` independente do OpenJML) |
+
+Instalação:
+
+```bash
+unzip openjml-ubuntu-24.04-21.0.29.zip -d ~/openjml
+echo 'export OPENJML_HOME=~/openjml' >> ~/.bashrc && source ~/.bashrc
+$OPENJML_HOME/openjml --version    # openjml 21.0.29
+```
+
+Para outra arquitetura (ARM) existe `openjml-ubuntu-arm64-...`; no macOS, `openjml-macos-...`. Windows só via WSL.
+
+## 2. Comandos
+
+Todos a partir da raiz do repositório.
+
+**ESC (estático):**
+
+```bash
+$OPENJML_HOME/openjml --esc --progress src/main/java/br/ufrn/sigbarbershop/domain/Money.java
+```
+
+Classes com dependências dentro do projeto precisam do caminho dos fontes:
+
+```bash
+$OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs \
+    src/main/java/br/ufrn/sigbarbershop/domain/PriceHistory.java
+```
+
+`--specs-path specs` acrescenta as especificações do projeto para classes do JDK (pasta `specs/`, ver R4); as especificações internas do OpenJML continuam valendo.
+
+**RAC (em tempo de execução):** compila com as checagens de contrato embutidas e executa pelo `openjml-run`. `verification/rac/RacSmoke.java` é um driver mínimo, fora do build Maven:
+
+```bash
+mkdir -p target/rac
+$OPENJML_HOME/openjml --rac -d target/rac \
+    src/main/java/br/ufrn/sigbarbershop/domain/Money.java verification/rac/RacSmoke.java
+$OPENJML_HOME/openjml-run -cp target/rac RacSmoke    # esperado: RAC smoke OK: 106.00
+```
+
+Use o `openjml-run`, não `java -cp ...:jmlruntime.jar`: só o `jmlruntime.jar` não basta (falta `org.jmlspecs.lang.internal.bigint`). O script usa o JDK embutido com os módulos/exports do OpenJML.
+
+Uma violação de contrato durante a execução aparece como mensagem do runtime JML no stderr.
+
+Os scripts definitivos (`verify-esc.sh`, `verify-rac.sh`, `verify-all.sh`) e a lista de classes alvo são da E6-2.
+
+## 3. Primeira execução do ESC (`Money`)
+
+Antes das correções: 9 de 13 métodos provados. Os 4 que falharam não eram erros de regra de negócio, e sim de como o código estava escrito (restrições R1–R3 abaixo). `plus`, `minus`, `times` (aritmética sem overflow), `compareTo` e `toPlainString` foram provados de primeira.
+
+Segunda execução (`Money`, `Percentage`, `PriceHistory`, `PriceEntry`, com `--specs-path specs`): `Money` e `Percentage` **provados por completo** (exceto os `skipesc`); `PriceHistory`/`PriceEntry`: 23 válidos, 6 inválidos, 1 erro interno, que levaram a R6–R11.
+
+Terceira execução (depois de R6–R11): **`PriceEntry` provado por completo** (confirma R7); `PriceHistory`: 4 métodos inválidos, que levaram a R12–R15.
+
+Quarta execução: `append` provado; restaram `changePrice` e `of`, que levaram a R16–R17.
+
+Quinta execução: só `changePrice` inválido (2 pós-condições), o que levou ao ajuste de R15 e a R18.
+
+Sexta execução: **`PriceHistory` e `PriceEntry` provados** — 14 métodos válidos, 0 inválidos, 2 `skipesc` (`entries`, `of`; ver §5), em 3,5 s. Inclui `changePrice` com a invariante "no máximo uma entrada vigente".
+
+### Estado atual
+
+| Classe | ESC | Observação |
+|---|---|---|
+| `Money` | provado | `hashCode`/`toString` com `skipesc` (R3) |
+| `Percentage` | provado | `hashCode`/`toString` com `skipesc` (R3) |
+| `PriceEntry` | provado | |
+| `PriceHistory` | provado | `entries`/`of` com `skipesc` (R13, R17) |
+| `ServicePriceEntry`, `ProductPriceEntry` | não executado | rodar na E6-2 junto com o conjunto alvo |
+
+Comando usado:
+
+```bash
+$OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs \
+    src/main/java/br/ufrn/sigbarbershop/domain/{Money,Percentage,PriceHistory}.java
+```
+
+RAC confirmado com o `openjml-run`: `RacSmoke` executa sem violações (`RAC smoke OK: 106.00`).
+
+## 4. Restrições encontradas
+
+| # | Restrição | Sintoma | Regra adotada |
+|---|---|---|---|
+| R1 | Constante `static final` inicializada com objeto (`ZERO = new Money(0)`) | aviso "Use a static_initializer clause to specify the values of static final fields" em **todo** método da classe | Evitar constantes de objeto; usar fábrica `pure` (`Money.zero()`) |
+| R2 | Concatenar string na mensagem da exceção (`"x: " + valor`) | `signals_only` não provado: a concatenação pode lançar uma exceção fora da lista | Mensagens de exceção constantes nas classes verificadas |
+| R3 | `hashCode()` e `toString()` sobrescritos | falham contra a especificação de `Object.jml` (atributos de modelo `theHashCode` e `modelString`) | `//@ skipesc` nesses dois métodos; não são regra de negócio e são cobertos por testes JUnit |
+| R4 | O OpenJML não traz especificação de `java.time` (só `Instant`) | "A non-pure method is being called where it is not permitted: java.time.LocalDate.isBefore" em todo contrato com datas | Especificações do projeto em `specs/java/time/` (`LocalDate`, `LocalTime`, `LocalDateTime`) declarando `isBefore`/`isAfter` como `pure`, e `--specs-path specs` em todo comando. **Suposição explícita:** só a pureza é declarada (verdadeira no JDK); o significado das comparações fica não interpretado |
+| R5 | Contrato acessando campo `private /*@ spec_public @*/` de outra classe através de um tipo genérico (`E extends PriceEntry`) | erro de tipo "startDate has private access" e o ESC não roda | Nos contratos, usar os getters `pure` (`startDate()`) em vez dos campos |
+| R6 | Método que devolve **objeto** usado em contrato marcado só com `pure` (ex.: `startDate()`, `current()`) | "A non-pure method is being called where it is not permitted" | Usar `spec_pure` quando o retorno é objeto (`pure` basta para primitivos), como já dizem as diretrizes §2 |
+| R7 | Invariante com chamada a método de biblioteca (`!endDate.isBefore(startDate)`) | o construtor e `close()` não provam a invariante mesmo checando exatamente a condição: o provador não sabe que o resultado de `isBefore` continua igual depois que um campo muda | Guardar o valor também como primitivo (`startDay`/`endDay` = `toEpochDay()`) e escrever invariantes só sobre primitivos; em pós-condições, usar `\old(today.toEpochDay())`. A API continua com `LocalDate` |
+| R8 | `assignable entries[*].endDate` (campo de elementos de array) | "JML internal problem ... BasicBlocker2.visitIndexed" e erro do Z3 ("unknown constant") | Evitar esse store-ref; em `changePrice` foi usado `assignable \everything` (quadro mais fraco, mas as pós-condições continuam completas) |
+| R9 | Método `helper` acessando array do objeto | índice/tamanho do array não provados: `helper` não assume as invariantes da classe | Repetir os limites necessários em `requires` do `helper`; limitar o crescimento do array (`MAX_ENTRIES`) para provar ausência de overflow |
+| R10 | `.jml` de classe do JDK que sobrescreve método de interface | aviso "[strict-jml] ... should begin with 'also'" | Começar a especificação com `also` |
+| R11 | Método `pure` que cria e altera um objeto novo (`PriceHistory.of`) e `loop_writes` sobre ele | "Assignable" não provado | Não marcar como `pure` fábricas que preenchem estruturas; `of` (fronteira com o banco) ficou com contrato leve (`behavior` + `signals_only`) e checagens em tempo de execução |
+| R12 | Getter com contrato **leve** (só `ensures`, sem `normal_behavior`) chamado no código de outro método | "ExceptionList"/"ExceptionalPostcondition": para o provador, um contrato leve não proíbe exceções | Getters e consultas usadas por outros métodos com `public normal_behavior` |
+| R13 | Acessor `pure` que preenche um `ArrayList` local (`entries()`) | "Assignable ... values" no `copy.add` | `skipesc` (acessor de conveniência, coberto por testes) |
+| R14 | Chamada a `java.time` (`today.toEpochDay()`) no meio de um método verificado | o provador perde o estado do objeto ("NullField", "InvariantEntrance") | Não chamar `java.time` no código verificado; em `PriceHistory.changePrice` a data de encerramento passou a vir da própria entrada nova (`next.startDate()` / `next.startDay()`), sem parâmetro `today` |
+| R15 | Gravar em array de tipo declarado `PriceEntry[]` | "PossiblyBadArrayAssignment": o array poderia ser, em tempo de execução, de um subtipo | Invariante `\typeof(entries) == \type(PriceEntry[])` (a forma com `\elemtype` deu "IllegalArgument" quando usada numa pós-condição chamada por outro método) |
+| R16 | Invariante que chama método de outro objeto (`entries[i].isCurrent()`) | o método não mantém a invariante nem num caminho que só lança exceção ("InvariantEntrance"/"InvariantExit") | Escrever invariantes e pós-condições sobre os **campos** (`hasEnd`, `active`); para objetos de tipo genérico (R5), usar uma versão não genérica da consulta (`currentEntry()`) |
+| R17 | Laço que chama um método que pode trocar o array do objeto (`append` com crescimento) | "Assignable ... entries[*]" no `loop_writes` | `PriceHistory.of` (fronteira com o banco) ficou com `skipesc`; coberto por testes e RAC |
+| R18 | Chamada de método dentro de `\old(...)` numa pós-condição (`\old(currentEntry())`) | "InvariantEntrance" na saída do método | Escrever a pós-condição sobre campos com `\old` só em expressões de campo (`\old(entries[k].active)`) |
+
+R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
+
+## 5. Métodos excluídos do ESC (`skipesc`)
+
+| Classe | Método | Motivo |
+|---|---|---|
+| `Money` | `hashCode`, `toString` | R3 |
+| `Percentage` | `hashCode`, `toString` | R3 |
+| `PriceHistory` | `entries` | R13 |
+| `PriceHistory` | `of` | R17 |
+
+## 6. Pendências
+
+- Rodar `ServicePriceEntry` e `ProductPriceEntry` (E6-2).
+- Aplicar R7 a `TimeRange` e `DateTimeInterval` (combinar com o André).
+- `assume`: nenhum até agora.

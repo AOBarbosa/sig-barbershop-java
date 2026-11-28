@@ -32,6 +32,7 @@ src/main/java/br/ufrn/sigbarbershop/
 └── app/                 configuração e injeção de dependência (AppFactory, Main)
 db/                      schema.sql e seed.sql (copiados do projeto original)
 scripts/                 scripts de verificação/empacotamento
+specs/                   especificações JML do projeto para classes do JDK (java.time)
 verification/            lista de classes verificadas pelo ESC
 docs/                    documentação (em português)
 ```
@@ -39,7 +40,7 @@ docs/                    documentação (em português)
 ## Pré-requisitos
 - JDK 17 ou superior (o build usa `--release 17`).
 - Maven 3.9+.
-- OpenJML (instruções serão adicionadas na Etapa 6). Roda em macOS e Linux; no Windows, somente via WSL.
+- OpenJML **21.0.29** (validado), só para a verificação. Roda em macOS e Linux; no Windows, somente via WSL. Veja a seção abaixo.
 
 ## Comandos
 ```bash
@@ -49,10 +50,28 @@ mvn verify            # testes + relatório de cobertura (target/site/jacoco)
 scripts/openjml-check.sh   # placeholder da verificação JML
 ```
 
+## Verificação com OpenJML
+1. Baixe o zip do seu sistema na página de releases do OpenJML no GitHub (`openjml-ubuntu-24.04-21.0.29.zip` para Linux/WSL `amd64`). Ele traz o próprio JDK e o provador Z3.
+2. Instale:
+   ```bash
+   unzip openjml-ubuntu-24.04-21.0.29.zip -d ~/openjml
+   export OPENJML_HOME=~/openjml
+   ```
+3. Na raiz do repositório:
+   ```bash
+   $OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs src/main/java/br/ufrn/sigbarbershop/domain/Money.java   # estático
+   mkdir -p target/rac
+   $OPENJML_HOME/openjml --rac -d target/rac src/main/java/br/ufrn/sigbarbershop/domain/Money.java verification/rac/RacSmoke.java
+   $OPENJML_HOME/openjml-run -cp target/rac RacSmoke                                              # em tempo de execução
+   ```
+
+Restrições encontradas e o que não é provado: [`docs/jml-notes.md`](docs/jml-notes.md).
+
 ## Documentação
 - [`PLAN.md`](PLAN.md) — planejamento e issues.
 - [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) — análise do sistema original, inventário de endpoints, decisões.
 - [`docs/jml-guidelines.md`](docs/jml-guidelines.md) — diretrizes de especificação JML do projeto.
+- [`docs/jml-notes.md`](docs/jml-notes.md) — versão do OpenJML, comandos, restrições encontradas e o que não é provado.
 
 ## Equipe
 André Barbosa e Fernando.

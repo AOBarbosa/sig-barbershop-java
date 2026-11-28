@@ -1,0 +1,18 @@
+// Project specs for java.time.LocalTime (see docs/jml-notes.md, R4). Purity only.
+package java.time;
+
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+
+public final class LocalTime implements Temporal, TemporalAdjuster, Comparable<LocalTime>, java.io.Serializable {
+
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isBefore(LocalTime other);
+
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isAfter(LocalTime other);
+}

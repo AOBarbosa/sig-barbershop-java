@@ -1,0 +1,29 @@
+// Project specs for java.time.LocalDate (OpenJML 21.0.29 ships none; see docs/jml-notes.md, R4).
+// Only purity is declared: these methods have no side effects. Their meaning is left
+// uninterpreted. Domain contracts compare toEpochDay() values (R7).
+package java.time;
+
+import java.time.chrono.ChronoLocalDate;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+
+public final class LocalDate implements Temporal, TemporalAdjuster, ChronoLocalDate, java.io.Serializable {
+
+    //@ also
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public long toEpochDay();
+
+    //@ also
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isBefore(ChronoLocalDate other);
+
+    //@ also
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isAfter(ChronoLocalDate other);
+}

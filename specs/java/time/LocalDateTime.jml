@@ -1,0 +1,21 @@
+// Project specs for java.time.LocalDateTime (see docs/jml-notes.md, R4). Purity only.
+package java.time;
+
+import java.time.chrono.ChronoLocalDateTime;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAdjuster;
+
+public final class LocalDateTime implements Temporal, TemporalAdjuster, ChronoLocalDateTime<LocalDate>, java.io.Serializable {
+
+    //@ also
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isBefore(ChronoLocalDateTime<?> other);
+
+    //@ also
+    //@ public normal_behavior
+    //@   requires true;
+    //@ pure
+    public boolean isAfter(ChronoLocalDateTime<?> other);
+}

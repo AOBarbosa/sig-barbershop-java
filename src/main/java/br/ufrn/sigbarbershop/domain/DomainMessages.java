@@ -63,4 +63,5 @@ public final class DomainMessages {
     public static final String END_BEFORE_START = "hora_fim deve ser posterior a hora_inicio";
     public static final String SERVICE_WITHOUT_PRICE = "Servico sem preco vigente";
     public static final String PRODUCT_WITHOUT_PRICE = "Produto sem preco vigente";
+    public static final String INSUFFICIENT_POINTS = "Saldo de pontos insuficiente";
 }

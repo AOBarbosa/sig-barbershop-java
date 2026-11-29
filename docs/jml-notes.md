@@ -78,6 +78,11 @@ Sexta execução: **`PriceHistory` e `PriceEntry` provados** — 14 métodos vá
 | `Percentage` | provado | `hashCode`/`toString` com `skipesc` (R3) |
 | `PriceEntry` | provado | |
 | `PriceHistory` | provado | `entries`/`of` com `skipesc` (R13, R17) |
+| `SaleItem` | provado | |
+| `Sale` | provado | `items` com `skipesc` (R13); `addItem` admite `ArithmeticException` sem alterar a venda (R21) |
+| `LoyaltyRule`, `PointsMovement`, `LoyaltyCalculator` | provados | somas com limites provados; valores por testes (sem `\sum`) |
+| `PointsLedger` | provado | `redeem`: `balance == \old(balance) - cost`; invariante `balance >= 0` |
+| `DomainException` e subclasses | provados (construtores `pure`, R19/R22) | |
 | `ServicePriceEntry`, `ProductPriceEntry` | não executado | rodar na E6-2 junto com o conjunto alvo |
 
 Comando usado:
@@ -86,6 +91,8 @@ Comando usado:
 $OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs \
     src/main/java/br/ufrn/sigbarbershop/domain/{Money,Percentage,PriceHistory}.java
 ```
+
+#13/#14 (`Sale`, `SaleItem`, fidelidade): quatro rodadas até **81 válidos, 0 inválidos** (R19–R22).
 
 RAC confirmado com o `openjml-run`: `RacSmoke` executa sem violações (`RAC smoke OK: 106.00`).
 
@@ -111,6 +118,10 @@ RAC confirmado com o `openjml-run`: `RacSmoke` executa sem violações (`RAC smo
 | R16 | Invariante que chama método de outro objeto (`entries[i].isCurrent()`) | o método não mantém a invariante nem num caminho que só lança exceção ("InvariantEntrance"/"InvariantExit") | Escrever invariantes e pós-condições sobre os **campos** (`hasEnd`, `active`); para objetos de tipo genérico (R5), usar uma versão não genérica da consulta (`currentEntry()`) |
 | R17 | Laço que chama um método que pode trocar o array do objeto (`append` com crescimento) | "Assignable ... entries[*]" no `loop_writes` | `PriceHistory.of` (fronteira com o banco) ficou com `skipesc`; coberto por testes e RAC |
 | R18 | Chamada de método dentro de `\old(...)` numa pós-condição (`\old(currentEntry())`) | "InvariantEntrance" na saída do método | Escrever a pós-condição sobre campos com `\old` só em expressões de campo (`\old(entries[k].active)`) |
+| R19 | Construtor de exceção com contrato leve (`requires message != null;`) | aviso "has 'assignable \everything', making its caller likely impossible to verify"; todo `throw new ...Exception(...)` quebra as invariantes de quem lança | Construtores de `DomainException` e subclasses com `normal_behavior` + `pure` (só guardam a mensagem) |
+| R20 | Atribuir `null` a posição de array de objetos (`items[last] = null`) | "PossiblyNullAssignment": elementos de array são `non_null` por padrão | Não limpar posições fora do tamanho lógico, ou declarar `/*@ nullable @*/ T /*@ non_null @*/ []` |
+| R21 | `normal_behavior` em método que lança quando os dados são inconsistentes, sem poder descrever a condição (precisaria de `\sum`) | "ExceptionalPostcondition" | `public behavior` com `ensures` + `signals_only` (admite as duas saídas) |
+| R22 | Retornar `getMessage()` de `Throwable` | "PossiblyNullReturn" | Guardar a mensagem num campo próprio não nulo (`DomainException.detail`) |
 
 R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
 
@@ -122,6 +133,7 @@ R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashC
 | `Percentage` | `hashCode`, `toString` | R3 |
 | `PriceHistory` | `entries` | R13 |
 | `PriceHistory` | `of` | R17 |
+| `Sale` | `items` | R13 |
 
 ## 6. Pendências
 

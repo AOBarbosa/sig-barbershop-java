@@ -62,6 +62,13 @@ Ver MP §9 e §10. Resumo:
 - **D4 (P3)** sub-decisões de sobreposição (duração mínima 30 min, fim dentro da disponibilidade, 409 ao estender).
 - **D5 (N1–N9)** novos achados: `GET /caixas` para funcionário, extrato de pontos (`id_historico`), 500 em exclusões, `preferencias` descartadas, desconto, venda fechada editável, regra de fidelidade duplicada, `ativo` ignorado.
 
+**Decididas (Fernando, 29/11), com as opções recomendadas:**
+- **D1 = A:** a movimentação de pontos tem exatamente uma origem, venda **ou** atendimento (sem venda fictícia). Domínio em `PointsMovement` (#14); o schema muda na #46.
+- **D3 = A:** resgate no domínio (`PointsLedger.redeem`, saldo ≥ custo, 422 "Saldo de pontos insuficiente") e, no serviço, endpoint aditivo. **Sub-decisão do estorno ainda pendente** (entra na #27).
+- **D5/N5:** `valor_total = max(0, Σ itens − desconto)` (`Sale.total()`, #13).
+- **D5/N6:** itens só em venda ABERTA; senão 409 "Venda nao esta aberta" (`Sale.addItem`/`removeItem`, #13).
+- Os demais achados da D5 (N1–N4, N7–N9), a D2 e a D4 continuam pendentes.
+
 ---
 
 ## Etapa 1 — Esqueleto (M1)

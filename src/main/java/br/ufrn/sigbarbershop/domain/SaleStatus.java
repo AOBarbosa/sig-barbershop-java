@@ -7,9 +7,10 @@ package br.ufrn.sigbarbershop.domain;
 public enum SaleStatus {
     ABERTA, PAGA, CANCELADA, ESTORNADA;
 
-    //@ requires next != null;
-    //@ ensures \result == ((this == ABERTA && (next == PAGA || next == CANCELADA))
-    //@                  || (this == PAGA && next == ESTORNADA));
+    //@ public normal_behavior
+    //@   requires next != null;
+    //@   ensures \result == ((this == ABERTA && (next == PAGA || next == CANCELADA))
+    //@                    || (this == PAGA && next == ESTORNADA));
     //@ pure
     public boolean canTransitionTo(SaleStatus next) {
         switch (this) {
@@ -22,14 +23,16 @@ public enum SaleStatus {
         }
     }
 
-    //@ ensures \result == (this == CANCELADA || this == ESTORNADA);
+    //@ public normal_behavior
+    //@   ensures \result == (this == CANCELADA || this == ESTORNADA);
     //@ pure
     public boolean isTerminal() {
         return this == CANCELADA || this == ESTORNADA;
     }
 
     /** Open = items can still be added or removed: only ABERTA. */
-    //@ ensures \result == (this == ABERTA);
+    //@ public normal_behavior
+    //@   ensures \result == (this == ABERTA);
     //@ pure
     public boolean isOpen() {
         return this == ABERTA;

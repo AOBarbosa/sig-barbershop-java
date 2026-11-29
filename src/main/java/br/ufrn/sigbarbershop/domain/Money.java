@@ -46,13 +46,15 @@ public final class Money {
         return new Money(0L);
     }
 
-    //@ ensures \result == cents;
+    //@ public normal_behavior
+    //@   ensures \result == cents;
     //@ pure
     public long cents() {
         return cents;
     }
 
-    //@ ensures \result == (cents == 0);
+    //@ public normal_behavior
+    //@   ensures \result == (cents == 0);
     //@ pure
     public boolean isZero() {
         return cents == 0;

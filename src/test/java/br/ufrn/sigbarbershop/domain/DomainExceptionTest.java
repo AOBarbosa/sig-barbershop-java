@@ -48,7 +48,7 @@ class DomainExceptionTest {
             assertTrue(seen.add(msg), f.getName() + " is duplicated");
             count++;
         }
-        assertEquals(46, count);
+        assertEquals(47, count);
     }
 
     @Test

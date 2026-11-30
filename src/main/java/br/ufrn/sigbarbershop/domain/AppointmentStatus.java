@@ -7,9 +7,10 @@ package br.ufrn.sigbarbershop.domain;
 public enum AppointmentStatus {
     AGENDADO, EM_EXECUCAO, CONCLUIDO, CANCELADO;
 
-    //@ requires next != null;
-    //@ ensures \result == ((this == AGENDADO && (next == EM_EXECUCAO || next == CANCELADO))
-    //@                  || (this == EM_EXECUCAO && (next == CONCLUIDO || next == CANCELADO)));
+    //@ public normal_behavior
+    //@   requires next != null;
+    //@   ensures \result == ((this == AGENDADO && (next == EM_EXECUCAO || next == CANCELADO))
+    //@                    || (this == EM_EXECUCAO && (next == CONCLUIDO || next == CANCELADO)));
     //@ pure
     public boolean canTransitionTo(AppointmentStatus next) {
         switch (this) {
@@ -22,14 +23,16 @@ public enum AppointmentStatus {
         }
     }
 
-    //@ ensures \result == (this == CONCLUIDO || this == CANCELADO);
+    //@ public normal_behavior
+    //@   ensures \result == (this == CONCLUIDO || this == CANCELADO);
     //@ pure
     public boolean isTerminal() {
         return this == CONCLUIDO || this == CANCELADO;
     }
 
     /** Open = not terminal (services can still be added or removed, P7a). */
-    //@ ensures \result == !isTerminal();
+    //@ public normal_behavior
+    //@   ensures \result == !isTerminal();
     //@ pure
     public boolean isOpen() {
         return !isTerminal();

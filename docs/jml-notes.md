@@ -83,6 +83,8 @@ Sexta execução: **`PriceHistory` e `PriceEntry` provados** — 14 métodos vá
 | `LoyaltyRule`, `PointsMovement`, `LoyaltyCalculator` | provados | somas com limites provados; valores por testes (sem `\sum`) |
 | `PointsLedger` | provado | `redeem`: `balance == \old(balance) - cost`; invariante `balance >= 0` |
 | `DomainException` e subclasses | provados (construtores `pure`, R19/R22) | |
+| `Availability` | provado | invariantes sobre segundos do dia (R7); `of`, `start`, `end` com `skipesc` (R14) |
+| `AvailabilityPolicy` | provado (`coversAt`, `overlapsAny`) | `covers`, `conflicts`, `occupiedSlotStarts` com `skipesc` (R14, R13); cobertos por testes |
 | `ServicePriceEntry`, `ProductPriceEntry` | não executado | rodar na E6-2 junto com o conjunto alvo |
 
 Comando usado:
@@ -134,9 +136,13 @@ R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashC
 | `PriceHistory` | `entries` | R13 |
 | `PriceHistory` | `of` | R17 |
 | `Sale` | `items` | R13 |
+| `Availability` | `of`, `start`, `end` | R14 (fronteira com `java.time`) |
+| `AvailabilityPolicy` | `covers` | R14; o predicado verificado é `coversAt` (o `ensures` com `getDayOfWeek`/`toLocalTime` não é aceito, R4) |
+| `AvailabilityPolicy` | `conflicts` (2) | R14: `effectiveInterval()` cria um intervalo novo a cada chamada, o invariante de laço não relaciona a chamada do código com a do contrato |
+| `AvailabilityPolicy` | `occupiedSlotStarts` e auxiliares | R13, R14 |
 
 ## 6. Pendências
 
 - Rodar `ServicePriceEntry` e `ProductPriceEntry` (E6-2).
-- Aplicar R7 a `TimeRange` e `DateTimeInterval` (combinar com o André).
+- Aplicar R7 a `TimeRange` e `DateTimeInterval` (combinar com o André). Confirmado no ESC da #15: `DateTimeInterval` falha em `InvariantExit` (construtor), `ofMinutes`, `hashCode`/`toString` (R3); `DayOfWeekPt.from` falha na pós-condição (`toJava()` tratado como não puro).
 - `assume`: nenhum até agora.

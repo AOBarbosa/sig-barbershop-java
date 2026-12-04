@@ -98,6 +98,16 @@ $OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path 
 
 RAC confirmado com o `openjml-run`: `RacSmoke` executa sem violações (`RAC smoke OK: 106.00`).
 
+**RAC do pool (#45, `SimpleConnectionPool`):** o driver `verification/rac/PoolRac.java` faz 2.400 borrow/release em 12 threads (mais threads que conexões) e testa o esgotamento. Execução limpa, sem violações: invariantes `borrowedCount == (\num_of ...)`, `0 <= borrowedCount <= size`, "emprestada ⇒ não nula" e os contratos de `borrow`/`release`. Na primeira execução, o RAC apontou uma variável local sem `nullable` (R24).
+
+```bash
+mkdir -p target/rac-pool
+$OPENJML_HOME/openjml --rac -d target/rac-pool \
+    src/main/java/br/ufrn/sigbarbershop/repository/jdbc/{SimpleConnectionPool,PoolExhaustedException}.java
+javac --release 21 -cp target/rac-pool -d target/rac-pool verification/rac/PoolRac.java   # R23
+$OPENJML_HOME/openjml-run -cp target/rac-pool PoolRac    # esperado: RAC pool OK: 2400 borrow/release in 12 threads
+```
+
 ## 4. Restrições encontradas
 
 | # | Restrição | Sintoma | Regra adotada |
@@ -124,6 +134,8 @@ RAC confirmado com o `openjml-run`: `RacSmoke` executa sem violações (`RAC smo
 | R20 | Atribuir `null` a posição de array de objetos (`items[last] = null`) | "PossiblyNullAssignment": elementos de array são `non_null` por padrão | Não limpar posições fora do tamanho lógico, ou declarar `/*@ nullable @*/ T /*@ non_null @*/ []` |
 | R21 | `normal_behavior` em método que lança quando os dados são inconsistentes, sem poder descrever a condição (precisaria de `\sum`) | "ExceptionalPostcondition" | `public behavior` com `ensures` + `signals_only` (admite as duas saídas) |
 | R22 | Retornar `getMessage()` de `Throwable` | "PossiblyNullReturn" | Guardar a mensagem num campo próprio não nulo (`DomainException.detail`) |
+| R23 | `openjml --rac` de um driver com lambda contendo `switch` | "A catastrophic JML internal error occurred ... MISMATCHED BLOCKS" | Compilar com `--rac` só as classes especificadas; o driver vai pelo `javac --release 21` comum (o `jdk/bin/javac` do OpenJML exige as specs internas) |
+| R24 | Variável local que recebe posição de array `nullable` (`Connection current = all[slot]`) | RAC: "JML null initialization of non_null field current" | Locais também são `non_null` por padrão: marcar `/*@ nullable @*/` |
 
 R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
 

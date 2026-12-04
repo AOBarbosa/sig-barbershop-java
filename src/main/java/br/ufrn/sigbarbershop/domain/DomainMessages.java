@@ -53,6 +53,7 @@ public final class DomainMessages {
     public static final String SERVICE_ALREADY_LINKED = "Servico ja vinculado ao atendimento";
     public static final String PRODUCT_ALREADY_LINKED = "Produto ja vinculado a venda";
     public static final String SLOT_UNAVAILABLE = "Horario indisponivel para este barbeiro";
+    public static final String APPOINTMENT_NOT_OPEN = "Atendimento nao esta aberto";
     public static final String SALE_NOT_OPEN = "Venda nao esta aberta";
     public static final String INVALID_STATUS_TRANSITION = "Transicao de status invalida";
 

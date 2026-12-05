@@ -47,8 +47,14 @@ public abstract class AbstractLoyaltyRepositoriesContractTest {
         assertEquals(7, repo.findById(b.id()).pointsEarned());
         assertEquals(3, repo.activeRules().length);
 
+        assertTrue(repo.existsByService(1));
+        assertTrue(repo.existsByProduct(2), "inactive rules count too");
+        assertFalse(repo.existsByService(2));
+        assertFalse(repo.existsByProduct(1));
+
         repo.delete(a.id());
         assertFalse(repo.exists(a.id()));
+        assertFalse(repo.existsByService(1));
     }
 
     @Test

@@ -50,6 +50,8 @@ public final class DomainMessages {
     public static final String AVAILABILITY_OVERLAP = "Barbeiro ja possui disponibilidade sobreposta neste dia";
     public static final String SERVICE_HAS_APPOINTMENTS = "Servico possui atendimentos vinculados";
     public static final String PRODUCT_HAS_MOVEMENTS = "Produto possui movimentacoes vinculadas";
+    public static final String SERVICE_HAS_LOYALTY_RULE = "Servico possui regra de fidelidade vinculada";
+    public static final String PRODUCT_HAS_LOYALTY_RULE = "Produto possui regra de fidelidade vinculada";
     public static final String SERVICE_ALREADY_LINKED = "Servico ja vinculado ao atendimento";
     public static final String PRODUCT_ALREADY_LINKED = "Produto ja vinculado a venda";
     public static final String SLOT_UNAVAILABLE = "Horario indisponivel para este barbeiro";

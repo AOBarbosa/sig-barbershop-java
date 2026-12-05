@@ -137,6 +137,7 @@ $OPENJML_HOME/openjml-run -cp target/rac-pool PoolRac    # esperado: RAC pool OK
 | R23 | `openjml --rac` de um driver com lambda contendo `switch` | "A catastrophic JML internal error occurred ... MISMATCHED BLOCKS" | Compilar com `--rac` só as classes especificadas; o driver vai pelo `javac --release 21` comum (o `jdk/bin/javac` do OpenJML exige as specs internas) |
 | R24 | Variável local que recebe posição de array `nullable` (`Connection current = all[slot]`) | RAC: "JML null initialization of non_null field current" | Locais também são `non_null` por padrão: marcar `/*@ nullable @*/` |
 | R25 | `represents` de um atributo de modelo lendo um campo que não está nele | erro "Because 'count' reads 'n' in a represents clause, 'n' must be 'in' the model field 'count'" | Na implementação, marcar os campos lidos com `//@ in count;` (e `count` fica `in contents` na interface) |
+| R26 | Chamada genérica usada como instrução, com lambda que devolve `null` (`tx.inTransaction(() -> { ...; return null; })`) | `openjml --check`: "method inTransaction ... cannot be applied to given types" (o `javac` aceita) | Indicar o tipo: `tx.<Void>inTransaction(...)` |
 
 R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
 

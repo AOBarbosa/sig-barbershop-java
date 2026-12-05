@@ -36,6 +36,16 @@ public interface LoyaltyRuleRepository {
     //@ spec_pure
     LoyaltyRule[] activeRules();
 
+    /** A rule (active or not) references the service: blocks deleting it (409, decision D5/N3). */
+    //@ public normal_behavior
+    //@ pure
+    boolean existsByService(int serviceId);
+
+    /** A rule (active or not) references the product: blocks deleting it (409, decision D5/N3). */
+    //@ public normal_behavior
+    //@ pure
+    boolean existsByProduct(int productId);
+
     /** Inserts and assigns the id (unique, {@code > 0}). */
     //@ public normal_behavior
     //@   requires rule != null && rule.id() == 0;

@@ -9,7 +9,7 @@ import java.util.List;
  * Products ({@code PRODUTO}) and their price history ({@code HISTORICO_PRODUTO}). Abstract state
  * as in {@link PersonRepository}; {@code count} counts products. A product sold in a sale cannot
  * be deleted ({@link SaleRepository#existsByProduct}, 409 "Produto possui movimentacoes
- * vinculadas"); what happens to its history on deletion is decision D5/N3 (service layer).
+ * vinculadas"); deleting it also removes its price history (decision D5/N3).
  */
 public interface ProductRepository {
 
@@ -50,6 +50,7 @@ public interface ProductRepository {
     //@   ensures count == \old(count);
     void update(Product product);
 
+    /** Removes the item together with its price history (decision D5/N3). */
     //@ public normal_behavior
     //@   requires exists(id);
     //@   assignable contents;

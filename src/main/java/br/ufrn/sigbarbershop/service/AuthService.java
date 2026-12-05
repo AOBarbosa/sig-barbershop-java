@@ -1,7 +1,9 @@
 package br.ufrn.sigbarbershop.service;
 
+import br.ufrn.sigbarbershop.domain.ConflictException;
 import br.ufrn.sigbarbershop.domain.Customer;
 import br.ufrn.sigbarbershop.domain.DomainMessages;
+import br.ufrn.sigbarbershop.domain.ForbiddenException;
 import br.ufrn.sigbarbershop.domain.Person;
 import br.ufrn.sigbarbershop.domain.Role;
 import br.ufrn.sigbarbershop.domain.RoleResolver;
@@ -99,7 +101,7 @@ public final class AuthService {
     //@   ensures \result == null <==> !people.exists(personId);
     //@   signals_only ForbiddenException;
     public /*@ nullable @*/ Role roleOf(int personId) {
-        return tx.inTransaction(() -> {
+        return tx.<Role>inTransaction(() -> {
             Person person = people.findById(personId);
             return person == null ? null : derive(person);
         });

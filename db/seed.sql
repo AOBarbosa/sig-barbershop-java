@@ -5,14 +5,16 @@ USE sig_barbershop;
 --   marcos@email.com  (funcionario) -> func123
 --   carlos@email.com  (cliente)     -> cliente123
 -- Demais pessoas do seed nao possuem senha_hash (sem login ate definirem senha).
+-- senha_hash em PBKDF2 (pbkdf2_sha256$600000$salt$hash), gerado por app.SeedPasswordTool
+-- (MIGRATION_PLAN 7.2). Volumes MySQL antigos, com bcrypt, precisam de `docker compose down -v`.
 INSERT INTO PESSOA (id_pessoa, nome, cpf, email, data_nascimento, admin, senha_hash) VALUES
-(1, 'Carlos Mendes', '11122233344', 'carlos@email.com', '1990-03-15', 0, '$2b$12$ZMOipqUt2yP85Cj7p1BUh.zsqbsSxCx90SRyyelkaA3w2vkdNTfvu'),
+(1, 'Carlos Mendes', '11122233344', 'carlos@email.com', '1990-03-15', 0, 'pbkdf2_sha256$600000$qjmfzZXuJTQBoiMHNfISPg==$pWF1/jinahRdGUHsAtdiF8jdA01oUEeV1k2GRdxTScU='),
 (2, 'Ana Lima', '22233344455', 'ana@email.com', '1985-07-22', 0, NULL),
 (3, 'Pedro Souza', '33344455566', 'pedro@email.com', '1992-11-08', 0, NULL),
 (4, 'Juliana Costa', '44455566677', 'juliana@email.com', '1988-05-30', 0, NULL),
-(5, 'Roberto Alves', '55566677788', 'roberto@email.com', '1995-01-17', 1, '$2b$12$Ehj1ILfCg79YJc057FWFNeR.J2Jrkf4cy3Ok1VOT/wLXA6XTqKFBW'),
+(5, 'Roberto Alves', '55566677788', 'roberto@email.com', '1995-01-17', 1, 'pbkdf2_sha256$600000$Pkw0atw1Lhm8evNxgLkKXA==$2d9WqUAR0LmsZ26qYN5T1lFqfAMR26vDMX5jmrnDBmg='),
 (6, 'Fernanda Nunes', '66677788899', 'fernanda@email.com', '1993-09-04', 0, NULL),
-(7, 'Marcos Oliveira', '77788899900', 'marcos@email.com', '1980-12-25', 0, '$2b$12$ekRxzWJl5Nb1.daGJ.r68O9cqWMgjCuyruG8QD3wUvRgwnynkK3sO'),
+(7, 'Marcos Oliveira', '77788899900', 'marcos@email.com', '1980-12-25', 0, 'pbkdf2_sha256$600000$fHu1smnaN7a7/E/wWNExQA==$ziv1dl69KxHUHHSxc9BTc0z6OZ6VgrwH5bRYkbMYeXw='),
 (8, 'Beatriz Santos', '88899900011', 'beatriz@email.com', '1997-06-14', 0, NULL);
 
 INSERT INTO TELEFONE (PESSOA_id_pessoa, telefone) VALUES

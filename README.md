@@ -47,9 +47,18 @@ docs/                    documentação (em português)
 mvn -q compile        # compila
 mvn -q test           # testes unitários
 mvn verify            # testes + relatório de cobertura (target/site/jacoco)
-scripts/openjml-check.sh   # placeholder da verificação JML
+scripts/verify-all.sh      # verificação JML completa (requer OPENJML_HOME; ver abaixo)
 python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em docs/entrega/
 ```
+
+## Banco MySQL
+- `db/schema.sql` e `db/seed.sql` sobem num MySQL 8 limpo (≥ 8.0.16, que aplica `CHECK`).
+- Diferenças em relação ao schema original: `CHECK` do XOR serviço/produto em `FIDELIDADE` (D2) e origem dos pontos em `HISTORICO_PONTOS` como venda **ou** atendimento (D1), com `CHECK` de origem única e `pontos > 0`.
+- As senhas do seed estão em PBKDF2 (`app.SeedPasswordTool`); as credenciais de teste continuam `roberto@email.com` / `admin123`, `marcos@email.com` / `func123` e `carlos@email.com` / `cliente123`.
+- **Volumes antigos:** um volume MySQL criado com o schema/seed do projeto Python (hashes bcrypt) não faz login nem tem as colunas novas. Recrie-o:
+  ```bash
+  docker compose down -v
+  ```
 
 ## Verificação com OpenJML
 1. Baixe o zip do seu sistema na página de releases do OpenJML no GitHub (`openjml-ubuntu-24.04-21.0.29.zip` para Linux/WSL `amd64`). Ele traz o próprio JDK e o provador Z3.
@@ -58,13 +67,16 @@ python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em d
    unzip openjml-ubuntu-24.04-21.0.29.zip -d ~/openjml
    export OPENJML_HOME=~/openjml
    ```
-3. Na raiz do repositório:
+3. Na raiz do repositório, a verificação completa (cerca de 1 minuto):
    ```bash
-   $OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs src/main/java/br/ufrn/sigbarbershop/domain/Money.java   # estático
-   mkdir -p target/rac
-   $OPENJML_HOME/openjml --rac -d target/rac src/main/java/br/ufrn/sigbarbershop/domain/Money.java verification/rac/RacSmoke.java
-   $OPENJML_HOME/openjml-run -cp target/rac RacSmoke                                              # em tempo de execução
+   scripts/verify-all.sh
    ```
+   Ela roda, em sequência:
+   - `scripts/verify-check.sh`: `openjml --check` em **todo** o código (tipagem dos contratos JML);
+   - `scripts/verify-esc.sh`: ESC (verificação estática) no conjunto alvo de `verification/targets.txt` (o domínio);
+   - `scripts/verify-rac.sh`: RAC (contratos checados em execução) com os drivers de `verification/rac/`.
+
+   Cada script grava o log completo em `docs/verification/logs/` e termina com código `0` (ok), `1` (falha) ou `2` (OpenJML não configurado). O resultado por classe fica em [`docs/verification/RESULTS.md`](docs/verification/RESULTS.md).
 
 Restrições encontradas e o que não é provado: [`docs/jml-notes.md`](docs/jml-notes.md).
 

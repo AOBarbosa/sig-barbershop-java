@@ -25,3 +25,6 @@ docs/verification/logs/*
 # Delivery package
 dist/
 *.zip
+
+# Verification logs (scripts/verify-*.sh); reference results go to docs/verification/RESULTS.md
+docs/verification/logs/*.log

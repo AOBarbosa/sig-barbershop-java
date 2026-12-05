@@ -185,4 +185,12 @@ class ApiServerTest {
         assertEquals(400, bad.statusCode());
         assertEquals("Disallowed CORS origin", bad.body());
     }
+
+    @Test
+    void cookieValueStopsAtWhitespace() {
+        // The JDK server glues "Content-Type:application/json" (no space) onto the Cookie line.
+        assertEquals("abc.def", ApiServer.cookieValue(" abc.def Content-Type:application/json"));
+        assertEquals("abc.def", ApiServer.cookieValue("abc.def"));
+        assertEquals("\"\"", ApiServer.cookieValue("\"\""));
+    }
 }

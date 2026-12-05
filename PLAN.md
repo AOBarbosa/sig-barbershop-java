@@ -214,6 +214,7 @@ Ver MP §9 e §10. Resumo:
 ### [E5-4] DTOs e validação estilo Pydantic — Fernando
 - Records por payload (MP §5.1): tamanhos, `>0`, `≥0`, enums, `extra=forbid` onde houver, tri-state para PATCH/PUT parcial, coerção lax.
 - **Aceite:** testes de validação por DTO.
+- **Feito (#31):** `http/dto/` (`BodyReader`, `Patch`, `*Dtos`); testes `BodyReaderTest`/`DtosTest`. Diferenças conscientes em relação ao original: (a) `null` explícito em coluna NOT NULL num update parcial é tratado como "não enviado" (o original respondia 500 do banco); (b) fuso (`Z`/`-03:00`) em data-hora é descartado, pois o banco guarda `DATETIME` sem fuso; (c) `preferencias` no cadastro completo de cliente é mantido (achado N4); (d) a rota nova de resgate (`ResgateCreate`) proíbe campos extras.
 
 ### [E5-5] Handlers dos módulos + `AppFactory`/`Main` — André e Fernando **(par)**
 - Handlers finos (sem regra): André = auth/pessoas/telefones/clientes/caixas/barbeiros/disponibilidades/atendimentos; Fernando = serviços/produtos/vendas/fidelidades/pontos.

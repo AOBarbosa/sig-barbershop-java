@@ -384,4 +384,29 @@ public final class Appointment {
         }
         this.id = id;
     }
+
+    /**
+     * Rebuilds a stored appointment (repositories: loading from storage or copying). Unlike the
+     * constructor, it accepts any status and the stored lines, and sets the id. Rejects data the
+     * aggregate never produces (duplicate service, too many lines).
+     */
+    // skipesc: storage boundary, like PriceHistory.of (docs/jml-notes.md, R17); covered by tests.
+    //@ public behavior
+    //@   requires start != null && status != null && items != null;
+    //@   ensures \result.id == id && \result.status == status && \result.size == items.size();
+    //@   signals_only IllegalArgumentException, IllegalStateException;
+    //@ skipesc
+    public static Appointment restore(int id, int clientId, int barberId, LocalDateTime start,
+                                      AppointmentStatus status, List<AppointmentItem> items) {
+        Appointment appointment = new Appointment(clientId, barberId, start);
+        for (AppointmentItem item : items) {
+            if (item == null || appointment.hasService(item.serviceId()) || appointment.size >= MAX_ITEMS) {
+                throw new IllegalArgumentException("inconsistent appointment lines");
+            }
+            appointment.append(item);
+        }
+        appointment.status = status;
+        appointment.assignId(id);
+        return appointment;
+    }
 }

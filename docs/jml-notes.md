@@ -136,8 +136,23 @@ $OPENJML_HOME/openjml-run -cp target/rac-pool PoolRac    # esperado: RAC pool OK
 | R22 | Retornar `getMessage()` de `Throwable` | "PossiblyNullReturn" | Guardar a mensagem num campo próprio não nulo (`DomainException.detail`) |
 | R23 | `openjml --rac` de um driver com lambda contendo `switch` | "A catastrophic JML internal error occurred ... MISMATCHED BLOCKS" | Compilar com `--rac` só as classes especificadas; o driver vai pelo `javac --release 21` comum (o `jdk/bin/javac` do OpenJML exige as specs internas) |
 | R24 | Variável local que recebe posição de array `nullable` (`Connection current = all[slot]`) | RAC: "JML null initialization of non_null field current" | Locais também são `non_null` por padrão: marcar `/*@ nullable @*/` |
+| R25 | `represents` de um atributo de modelo lendo um campo que não está nele | erro "Because 'count' reads 'n' in a represents clause, 'n' must be 'in' the model field 'count'" | Na implementação, marcar os campos lidos com `//@ in count;` (e `count` fica `in contents` na interface) |
 
 R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
+
+### Interfaces de repositório (E3-1)
+
+Padrão das 12 interfaces em `repository/` (`openjml --check` sem erros):
+
+- Estado abstrato: `//@ public model instance \datagroup contents;` (quadro de tudo o que está guardado) e `//@ public model instance int count; //@ in contents;` (número de linhas), com `invariant count >= 0`.
+- Consultas: `findById` é `spec_pure` (devolve objeto, R6), `nullable` e garante `\result == null || \result.id() == id`; `exists(id) == (findById(id) != null)`. Os contratos comparam por **id**, nunca por referência, porque o JDBC devolve objetos novos.
+- `save`: `requires x.id() == 0`, `assignable contents, x.id`, `ensures x.id() > 0 && !\old(exists(x.id())) && exists(x.id()) && count == \old(count) + 1` (id positivo e único). Papéis com id da pessoa (`Customer`, `Cashier`, `Barber`) exigem `!exists(id)`.
+- `update`/`delete`: `requires exists(id)`; `count` igual / menos 1.
+- Checagens de vínculo para os 409 (`existsByClient`, `existsByCashier`, `existsByProduct`, ...) ficam no repositório dono da FK.
+- As ordenações do SQL original estão no Javadoc de cada `findAll`/`findBy...`.
+- Implementações (E3-2): campos `//@ in count;` (R25) e `//@ public represents count = ...;`.
+
+As entidades ganharam `id` com `assignId` (uma vez, `> 0`; `constraint \old(id) != 0 ==> id == \old(id)`). Entidades novas (`Person`, `Phone`, `Customer`, `Cashier`, `Barber`, `ServiceOffering`, `Product`): ESC 37 válidos, 0 inválidos. Classes que ganharam `id` (`Availability`, `LoyaltyRule`, `PointsMovement`, `PriceEntry`, `Sale`, `Appointment`): continuam sem falhas; as falhas que aparecem junto são de `DateTimeInterval` e `DayOfWeekPt`, já existentes (R3, R6, R7).
 
 ## 5. Métodos excluídos do ESC (`skipesc`)
 
@@ -156,5 +171,6 @@ R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashC
 ## 6. Pendências
 
 - Rodar `ServicePriceEntry` e `ProductPriceEntry` (E6-2).
+- `DateTimeInterval` (construtor, `ofMinutes`, `hashCode`, `toString`) e `DayOfWeekPt.from`/`toJava` ainda falham no ESC (R3, R6, R7).
 - Aplicar R7 a `TimeRange` e `DateTimeInterval` (combinar com o André). Confirmado no ESC da #15: `DateTimeInterval` falha em `InvariantExit` (construtor), `ofMinutes`, `hashCode`/`toString` (R3); `DayOfWeekPt.from` falha na pós-condição (`toJava()` tratado como não puro).
 - `assume`: nenhum até agora.

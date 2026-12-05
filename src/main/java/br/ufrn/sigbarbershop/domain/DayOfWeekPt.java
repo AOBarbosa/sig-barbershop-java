@@ -12,13 +12,15 @@ public enum DayOfWeekPt {
     SABADO(DayOfWeek.SATURDAY),
     DOMINGO(DayOfWeek.SUNDAY);
 
-    private final DayOfWeek javaDay;
+    private final /*@ spec_public @*/ DayOfWeek javaDay;
 
     DayOfWeekPt(DayOfWeek javaDay) {
         this.javaDay = javaDay;
     }
 
-    //@ pure
+    //@ public normal_behavior
+    //@   ensures \result == javaDay;
+    //@ spec_pure
     public DayOfWeek toJava() {
         return javaDay;
     }

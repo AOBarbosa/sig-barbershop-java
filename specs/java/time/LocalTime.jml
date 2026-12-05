@@ -15,4 +15,10 @@ public final class LocalTime implements Temporal, TemporalAdjuster, Comparable<L
     //@   requires true;
     //@ pure
     public boolean isAfter(LocalTime other);
+
+    /** Seconds since midnight; R7: contracts compare these numbers. */
+    //@ public normal_behavior
+    //@   ensures 0 <= \result && \result < 86400;
+    //@ pure
+    public int toSecondOfDay();
 }

@@ -18,4 +18,23 @@ public final class LocalDateTime implements Temporal, TemporalAdjuster, ChronoLo
     //@   requires true;
     //@ pure
     public boolean isAfter(ChronoLocalDateTime<?> other);
+
+    //@ also
+    //@ public normal_behavior
+    //@   ensures \result != null;
+    //@ spec_pure
+    public LocalDate toLocalDate();
+
+    //@ also
+    //@ public normal_behavior
+    //@   ensures \result != null;
+    //@ spec_pure
+    public LocalTime toLocalTime();
+
+    /** May overflow the supported range (DateTimeException). */
+    //@ public behavior
+    //@   ensures \result != null;
+    //@   signals_only DateTimeException;
+    //@ spec_pure
+    public LocalDateTime plusMinutes(long minutes);
 }

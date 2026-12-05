@@ -48,6 +48,7 @@ mvn -q compile        # compila
 mvn -q test           # testes unitários
 mvn verify            # testes + relatório de cobertura (target/site/jacoco)
 scripts/openjml-check.sh   # placeholder da verificação JML
+python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em docs/entrega/
 ```
 
 ## Verificação com OpenJML

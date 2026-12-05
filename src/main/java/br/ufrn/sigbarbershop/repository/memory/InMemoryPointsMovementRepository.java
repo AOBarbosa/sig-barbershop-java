@@ -54,6 +54,11 @@ public final class InMemoryPointsMovementRepository
     }
 
     @Override
+    public boolean existsByAppointment(int appointmentId) {
+        return rows.values().stream().anyMatch(m -> m.appointmentId() == appointmentId);
+    }
+
+    @Override
     public boolean existsByRule(int ruleId) {
         return rows.values().stream().anyMatch(m -> m.ruleId() == ruleId);
     }

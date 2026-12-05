@@ -65,6 +65,52 @@ public final class AvailabilityPolicy {
         return coversAt(availabilities, DayOfWeekPt.from(t.getDayOfWeek()), t.toLocalTime().toSecondOfDay());
     }
 
+    /**
+     * Some active availability of {@code day} contains the whole range {@code [startSecond, endSecond)}
+     * of that same day (decision D4, sub-decision 2: the end must fit too).
+     */
+    //@ public normal_behavior
+    //@   requires day != null;
+    //@   ensures \result == (\exists int i; 0 <= i && i < availabilities.length;
+    //@                          availabilities[i].active && availabilities[i].day == day
+    //@                          && availabilities[i].startSecond <= startSecond
+    //@                          && startSecond < endSecond && endSecond <= availabilities[i].endSecond);
+    //@ pure
+    public static boolean coversRange(Availability[] availabilities, DayOfWeekPt day, int startSecond, int endSecond) {
+        if (startSecond >= endSecond) {
+            return false;
+        }
+        //@ maintaining 0 <= i && i <= availabilities.length;
+        //@ maintaining (\forall int k; 0 <= k && k < i; !(availabilities[k].active && availabilities[k].day == day
+        //@                && availabilities[k].startSecond <= startSecond && endSecond <= availabilities[k].endSecond));
+        //@ decreases availabilities.length - i;
+        for (int i = 0; i < availabilities.length; i++) {
+            Availability a = availabilities[i];
+            if (a.active() && a.day() == day && a.startSecond() <= startSecond && endSecond <= a.endSecond()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The whole {@code interval} fits in one active availability of its weekday; an interval that
+     * crosses midnight never fits (availabilities end before 24:00).
+     */
+    // skipesc: java.time boundary (R14); the verified predicate is coversRange.
+    //@ public normal_behavior
+    //@   requires interval != null;
+    //@ pure skipesc
+    public static boolean coversWhole(Availability[] availabilities, DateTimeInterval interval) {
+        LocalDateTime start = interval.start();
+        LocalDateTime end = interval.end();
+        if (!end.toLocalDate().equals(start.toLocalDate())) {
+            return false;
+        }
+        return coversRange(availabilities, DayOfWeekPt.from(start.getDayOfWeek()),
+                start.toLocalTime().toSecondOfDay(), end.toLocalTime().toSecondOfDay());
+    }
+
     /** {@code candidate} overlaps one of {@code others} (same barber and day, inactive included). */
     //@ public normal_behavior
     //@   requires candidate != null;

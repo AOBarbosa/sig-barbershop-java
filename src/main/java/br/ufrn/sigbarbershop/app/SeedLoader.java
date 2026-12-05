@@ -51,9 +51,6 @@ import java.util.Map;
  * checked and a mismatch (non-empty repository) aborts with {@link IllegalStateException}. Seed
  * inconsistencies are kept on purpose (MIGRATION_PLAN §2): sale 3 sells product 4 but its points use
  * rule 7 (product 3), and the concluded appointments have no points.
- *
- * <p>Not loaded, because the domain has no field for them yet (#26): {@code ATENDIMENTO.data_hora_fim}
- * and {@code observacoes}.
  */
 public final class SeedLoader {
 
@@ -155,11 +152,11 @@ public final class SeedLoader {
     }
 
     private void loadAppointments() {
-        appointment(1, 1, 6, at("2026-06-10T09:00"), AppointmentStatus.CONCLUIDO, 2, 4000, 45);
-        appointment(2, 2, 7, at("2026-06-10T10:00"), AppointmentStatus.CONCLUIDO, 4, 5500, 60);
-        appointment(3, 3, 8, at("2026-06-11T14:00"), AppointmentStatus.CONCLUIDO, 3, 2000, 20);
-        appointment(4, 4, 6, at("2026-06-15T08:00"), AppointmentStatus.CANCELADO, 0, 0, 0);
-        appointment(5, 1, 7, at("2026-07-05T09:00"), AppointmentStatus.AGENDADO, 0, 0, 0);
+        appointment(1, 1, 6, at("2026-06-10T09:00"), at("2026-06-10T09:45"), AppointmentStatus.CONCLUIDO, null, 2, 4000, 45);
+        appointment(2, 2, 7, at("2026-06-10T10:00"), at("2026-06-10T11:00"), AppointmentStatus.CONCLUIDO, null, 4, 5500, 60);
+        appointment(3, 3, 8, at("2026-06-11T14:00"), at("2026-06-11T14:20"), AppointmentStatus.CONCLUIDO, null, 3, 2000, 20);
+        appointment(4, 4, 6, at("2026-06-15T08:00"), null, AppointmentStatus.CANCELADO, "Cliente cancelou", 0, 0, 0);
+        appointment(5, 1, 7, at("2026-07-05T09:00"), null, AppointmentStatus.AGENDADO, null, 0, 0, 0);
     }
 
     private void loadSales() {
@@ -227,9 +224,12 @@ public final class SeedLoader {
     }
 
     /** {@code serviceId == 0}: no line. Status reached through the state machine. */
-    private void appointment(int id, int clientId, int barberId, LocalDateTime start, AppointmentStatus status,
+    private void appointment(int id, int clientId, int barberId, LocalDateTime start, /*@ nullable @*/ LocalDateTime end,
+                             AppointmentStatus status, /*@ nullable @*/ String notes,
                              int serviceId, long chargedCents, int minutes) {
         Appointment a = new Appointment(clientId, barberId, start);
+        a.setEnd(end);
+        a.setNotes(notes);
         if (serviceId > 0) {
             a.addItem(serviceId, Money.ofCents(chargedCents), minutes);
         }

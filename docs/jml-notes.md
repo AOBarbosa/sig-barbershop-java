@@ -84,7 +84,7 @@ Sexta execução: **`PriceHistory` e `PriceEntry` provados** — 14 métodos vá
 | `PointsLedger` | provado | `redeem`: `balance == \old(balance) - cost`; invariante `balance >= 0` |
 | `DomainException` e subclasses | provados (construtores `pure`, R19/R22) | |
 | `Availability` | provado | invariantes sobre segundos do dia (R7); `of`, `start`, `end` com `skipesc` (R14) |
-| `AvailabilityPolicy` | provado (`coversAt`, `overlapsAny`) | `covers`, `conflicts`, `occupiedSlotStarts` com `skipesc` (R14, R13); cobertos por testes |
+| `AvailabilityPolicy` | provado (`coversAt`, `coversRange`, `overlapsAny`) | `covers`, `coversWhole`, `conflicts`, `occupiedSlotStarts` com `skipesc` (R14, R13); cobertos por testes |
 | `ServicePriceEntry`, `ProductPriceEntry` | não executado | rodar na E6-2 junto com o conjunto alvo |
 
 Comando usado:
@@ -165,7 +165,7 @@ As entidades ganharam `id` com `assignId` (uma vez, `> 0`; `constraint \old(id) 
 | `PriceHistory` | `of` | R17 |
 | `Sale` | `items` | R13 |
 | `Availability` | `of`, `start`, `end` | R14 (fronteira com `java.time`) |
-| `AvailabilityPolicy` | `covers` | R14; o predicado verificado é `coversAt` (o `ensures` com `getDayOfWeek`/`toLocalTime` não é aceito, R4) |
+| `AvailabilityPolicy` | `covers`, `coversWhole` | R14; os predicados verificados são `coversAt` e `coversRange` (o `ensures` com `getDayOfWeek`/`toLocalTime` não é aceito, R4) |
 | `AvailabilityPolicy` | `conflicts` (2) | R14: `effectiveInterval()` cria um intervalo novo a cada chamada, o invariante de laço não relaciona a chamada do código com a do contrato |
 | `AvailabilityPolicy` | `occupiedSlotStarts` e auxiliares | R13, R14 |
 

@@ -40,6 +40,11 @@ public interface PointsMovementRepository {
     //@ pure
     boolean existsBySale(int saleId);
 
+    /** An appointment with movements cannot be deleted (409, like a sale). */
+    //@ public normal_behavior
+    //@ pure
+    boolean existsByAppointment(int appointmentId);
+
     /** A rule already used: decision D5/N3 on deletion (service). */
     //@ public normal_behavior
     //@ pure

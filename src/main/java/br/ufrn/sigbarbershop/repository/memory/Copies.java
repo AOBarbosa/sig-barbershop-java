@@ -43,7 +43,8 @@ final class Copies {
     }
 
     static Appointment copy(Appointment a) {
-        return Appointment.restore(a.id(), a.clientId(), a.barberId(), a.start(), a.status(), a.items());
+        return Appointment.restore(a.id(), a.clientId(), a.barberId(), a.start(), a.status(), a.items(),
+                a.end(), a.notes());
     }
 
     static ServicePriceEntry copy(ServicePriceEntry e) {

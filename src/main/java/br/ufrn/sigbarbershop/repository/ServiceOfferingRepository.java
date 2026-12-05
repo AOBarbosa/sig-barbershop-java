@@ -9,8 +9,8 @@ import java.util.List;
  * Services ({@code SERVICO}) and their price history ({@code HISTORICO_SERVICO}). Abstract state
  * as in {@link PersonRepository}; {@code count} counts services (history rows are part of
  * {@code contents}). A service linked to appointments cannot be deleted
- * ({@link AppointmentRepository#existsByService}, 409); what happens to its history on deletion
- * is decision D5/N3 (service layer).
+ * ({@link AppointmentRepository#existsByService}, 409); deleting it also removes its price
+ * history (decision D5/N3).
  */
 public interface ServiceOfferingRepository {
 
@@ -51,6 +51,7 @@ public interface ServiceOfferingRepository {
     //@   ensures count == \old(count);
     void update(ServiceOffering service);
 
+    /** Removes the item together with its price history (decision D5/N3). */
     //@ public normal_behavior
     //@   requires exists(id);
     //@   assignable contents;

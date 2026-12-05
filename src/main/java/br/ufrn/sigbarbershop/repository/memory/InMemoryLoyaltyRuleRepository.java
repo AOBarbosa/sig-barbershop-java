@@ -45,6 +45,16 @@ public final class InMemoryLoyaltyRuleRepository
     }
 
     @Override
+    public boolean existsByService(int serviceId) {
+        return rows.values().stream().anyMatch(r -> r.serviceId() == serviceId);
+    }
+
+    @Override
+    public boolean existsByProduct(int productId) {
+        return rows.values().stream().anyMatch(r -> r.productId() == productId);
+    }
+
+    @Override
     public void save(LoyaltyRule rule) {
         lastId = lastId + 1;
         rule.assignId(lastId);

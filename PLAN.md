@@ -64,10 +64,12 @@ Ver MP §9 e §10. Resumo:
 
 **Decididas (Fernando, 29/11), com as opções recomendadas:**
 - **D1 = A:** a movimentação de pontos tem exatamente uma origem, venda **ou** atendimento (sem venda fictícia). Domínio em `PointsMovement` (#14); o schema muda na #46.
-- **D3 = A:** resgate no domínio (`PointsLedger.redeem`, saldo ≥ custo, 422 "Saldo de pontos insuficiente") e, no serviço, endpoint aditivo. **Sub-decisão do estorno ainda pendente** (entra na #27).
+- **D3 = A:** resgate no domínio (`PointsLedger.redeem`, saldo ≥ custo, 422 "Saldo de pontos insuficiente") e, no serviço, endpoint aditivo.
+- **Estorno (sub-decisão da D3, 05/12):** venda PAGA → ESTORNADA lança um USA compensatório com os pontos que a venda gerou; se o saldo não cobrir, o estorno é recusado (422 "Saldo de pontos insuficiente"). Nada é apagado do histórico (#27).
+- **D5/N3 (05/12):** excluir serviço ou produto apaga também o seu histórico de preços (mesma transação, sem mudar o schema). Continuam os 409 por vínculo: serviço com atendimentos, produto vendido e, novo, item com regra de fidelidade ("Servico/Produto possui regra de fidelidade vinculada"), porque a regra pode já ter gerado pontos (#24).
 - **D5/N5:** `valor_total = max(0, Σ itens − desconto)` (`Sale.total()`, #13).
 - **D5/N6:** itens só em venda ABERTA; senão 409 "Venda nao esta aberta" (`Sale.addItem`/`removeItem`, #13).
-- Os demais achados da D5 (N1–N4, N7–N9), a D2 e a D4 continuam pendentes.
+- Os demais achados da D5 (N1, N2, N4, N7–N9), a D2 e a D4 continuam pendentes.
 
 ---
 

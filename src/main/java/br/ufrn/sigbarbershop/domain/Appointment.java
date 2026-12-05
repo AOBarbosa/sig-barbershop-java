@@ -38,6 +38,10 @@ public final class Appointment {
     private final /*@ spec_public @*/ int barberId;
     private final /*@ spec_public @*/ LocalDateTime start;
     private /*@ spec_public @*/ AppointmentStatus status;
+    /** {@code data_hora_fim} as informed by the client (optional, informative; conflicts use {@link #effectiveInterval}). */
+    private /*@ spec_public nullable @*/ LocalDateTime end;
+    /** {@code observacoes}. */
+    private /*@ spec_public nullable @*/ String notes;
     private /*@ spec_public @*/ AppointmentItem[] items;
     private /*@ spec_public @*/ int size;
 
@@ -56,6 +60,7 @@ public final class Appointment {
     //@   requires start != null && clientId > 0 && barberId > 0;
     //@   ensures this.clientId == clientId && this.barberId == barberId && this.start == start;
     //@   ensures status == AppointmentStatus.AGENDADO && size == 0;
+    //@   ensures end == null && notes == null;
     //@ also
     //@ public exceptional_behavior
     //@   requires start != null && (clientId <= 0 || barberId <= 0);
@@ -69,6 +74,8 @@ public final class Appointment {
         this.barberId = barberId;
         this.start = start;
         this.status = AppointmentStatus.AGENDADO;
+        this.end = null;
+        this.notes = null;
         this.items = new AppointmentItem[INITIAL_CAPACITY];
         this.size = 0;
     }
@@ -99,6 +106,36 @@ public final class Appointment {
     //@ spec_pure
     public AppointmentStatus status() {
         return status;
+    }
+
+    /** {@code data_hora_fim} as informed, or {@code null}. */
+    //@ public normal_behavior
+    //@   ensures \result == end;
+    //@ spec_pure
+    public /*@ nullable @*/ LocalDateTime end() {
+        return end;
+    }
+
+    /** {@code observacoes}, or {@code null}. */
+    //@ public normal_behavior
+    //@   ensures \result == notes;
+    //@ spec_pure
+    public /*@ nullable @*/ String notes() {
+        return notes;
+    }
+
+    //@ public normal_behavior
+    //@   assignable this.end;
+    //@   ensures this.end == end;
+    public void setEnd(/*@ nullable @*/ LocalDateTime end) {
+        this.end = end;
+    }
+
+    //@ public normal_behavior
+    //@   assignable this.notes;
+    //@   ensures this.notes == notes;
+    public void setNotes(/*@ nullable @*/ String notes) {
+        this.notes = notes;
     }
 
     //@ public normal_behavior
@@ -398,7 +435,23 @@ public final class Appointment {
     //@ skipesc
     public static Appointment restore(int id, int clientId, int barberId, LocalDateTime start,
                                       AppointmentStatus status, List<AppointmentItem> items) {
+        return restore(id, clientId, barberId, start, status, items, null, null);
+    }
+
+    /** {@link #restore(int, int, int, LocalDateTime, AppointmentStatus, List)} with end and notes. */
+    // skipesc: storage boundary (R17); covered by tests.
+    //@ public behavior
+    //@   requires start != null && status != null && items != null;
+    //@   ensures \result.id == id && \result.status == status && \result.size == items.size();
+    //@   ensures \result.end == end && \result.notes == notes;
+    //@   signals_only IllegalArgumentException, IllegalStateException;
+    //@ skipesc
+    public static Appointment restore(int id, int clientId, int barberId, LocalDateTime start,
+                                      AppointmentStatus status, List<AppointmentItem> items,
+                                      /*@ nullable @*/ LocalDateTime end, /*@ nullable @*/ String notes) {
         Appointment appointment = new Appointment(clientId, barberId, start);
+        appointment.end = end;
+        appointment.notes = notes;
         for (AppointmentItem item : items) {
             if (item == null || appointment.hasService(item.serviceId()) || appointment.size >= MAX_ITEMS) {
                 throw new IllegalArgumentException("inconsistent appointment lines");

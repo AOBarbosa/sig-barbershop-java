@@ -165,7 +165,11 @@ class SeedLoaderTest {
                 "same end as data_hora_fim (45 min of 'Corte degrade')");
         assertEquals(Money.ofCents(5500), appointments.findById(2).total());
         assertEquals(Money.ofCents(2000), appointments.findById(3).total());
+        assertEquals(LocalDateTime.of(2026, 6, 10, 9, 45), a1.end(), "data_hora_fim");
+        assertNull(a1.notes());
         assertEquals(AppointmentStatus.CANCELADO, appointments.findById(4).status());
+        assertEquals("Cliente cancelou", appointments.findById(4).notes());
+        assertNull(appointments.findById(4).end());
         assertEquals(Money.zero(), appointments.findById(4).total());
         assertEquals(AppointmentStatus.AGENDADO, appointments.findById(5).status());
         assertEquals(LocalDateTime.of(2026, 7, 5, 9, 0), appointments.findById(5).start());

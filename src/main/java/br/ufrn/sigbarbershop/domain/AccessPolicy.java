@@ -22,8 +22,10 @@ public final class AccessPolicy {
         }
     }
 
+    // "role != ANONYMOUS" is implied by atLeast(STAFF), but the prover does not see the levels of
+    // the enum constants, so it is stated explicitly (docs/jml-notes.md R27).
     //@ public normal_behavior
-    //@   requires role != null && role.atLeast(Role.STAFF);
+    //@   requires role != null && role != Role.ANONYMOUS && role.atLeast(Role.STAFF);
     //@ also
     //@ public exceptional_behavior
     //@   requires role != null && !role.atLeast(Role.STAFF);

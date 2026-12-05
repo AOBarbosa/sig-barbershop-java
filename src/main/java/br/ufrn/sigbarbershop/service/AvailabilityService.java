@@ -3,6 +3,7 @@ package br.ufrn.sigbarbershop.service;
 import br.ufrn.sigbarbershop.domain.Appointment;
 import br.ufrn.sigbarbershop.domain.Availability;
 import br.ufrn.sigbarbershop.domain.AvailabilityPolicy;
+import br.ufrn.sigbarbershop.domain.BusinessRuleException;
 import br.ufrn.sigbarbershop.domain.ConflictException;
 import br.ufrn.sigbarbershop.domain.DayOfWeekPt;
 import br.ufrn.sigbarbershop.domain.DomainMessages;

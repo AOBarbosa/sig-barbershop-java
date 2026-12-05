@@ -85,7 +85,10 @@ Sexta execução: **`PriceHistory` e `PriceEntry` provados** — 14 métodos vá
 | `DomainException` e subclasses | provados (construtores `pure`, R19/R22) | |
 | `Availability` | provado | invariantes sobre segundos do dia (R7); `of`, `start`, `end` com `skipesc` (R14) |
 | `AvailabilityPolicy` | provado (`coversAt`, `coversRange`, `overlapsAny`) | `covers`, `coversWhole`, `conflicts`, `occupiedSlotStarts` com `skipesc` (R14, R13); cobertos por testes |
-| `ServicePriceEntry`, `ProductPriceEntry` | não executado | rodar na E6-2 junto com o conjunto alvo |
+| `ServicePriceEntry`, `ProductPriceEntry` | provados | |
+| `TimeRange`, `DateTimeInterval` | provados (E6-3) | limites também em segundos (R7); `hashCode`/`toString` com `skipesc` (R3); `ofMinutes` admite `DateTimeException` (R21) |
+| `AccessPolicy`, `Role`, `DayOfWeekPt` | provados (E6-3) | R12, R27; `level`/`javaDay` com `spec_public` |
+| **Pacote `domain` inteiro (E6-3)** | **235 provados, 0 inválidos** | ver `docs/verification/RESULTS.md` |
 
 Comando usado:
 
@@ -138,6 +141,8 @@ $OPENJML_HOME/openjml-run -cp target/rac-pool PoolRac    # esperado: RAC pool OK
 | R24 | Variável local que recebe posição de array `nullable` (`Connection current = all[slot]`) | RAC: "JML null initialization of non_null field current" | Locais também são `non_null` por padrão: marcar `/*@ nullable @*/` |
 | R25 | `represents` de um atributo de modelo lendo um campo que não está nele | erro "Because 'count' reads 'n' in a represents clause, 'n' must be 'in' the model field 'count'" | Na implementação, marcar os campos lidos com `//@ in count;` (e `count` fica `in contents` na interface) |
 | R26 | Chamada genérica usada como instrução, com lambda que devolve `null` (`tx.inTransaction(() -> { ...; return null; })`) | `openjml --check`: "method inTransaction ... cannot be applied to given types" (o `javac` aceita) | Indicar o tipo: `tx.<Void>inTransaction(...)`; o mesmo quando o lambda devolve um primitivo (`tx.<Long>inTransaction(...)`) |
+| R27 | Pré-condição que depende do **valor** de um campo de constante de `enum` (`role.atLeast(STAFF)` implica `role != ANONYMOUS` pelos níveis 0..3) | "ExceptionalPostcondition": o provador não vê os valores dos campos das constantes | Explicitar a consequência na pré-condição (`role != Role.ANONYMOUS && role.atLeast(Role.STAFF)`) |
+| R28 | Exceção citada **só** em comentário JML (`signals_only ForbiddenException`) sem `import` | `--check`: "cannot find symbol" (o `javac` não reclama, porque para ele é comentário) | Importar as classes usadas nos contratos |
 
 R3, R4 e R7 valem também para as classes já existentes que sobrescrevem `hashCode`/`toString` ou comparam datas e horas (ex.: `TimeRange`, `DateTimeInterval`): por R7, invariantes como `start.isBefore(end)` provavelmente não serão provadas; a saída é guardar também minutos/segundos do dia (`LocalTime.toSecondOfDay()`) ou epoch (`LocalDateTime`) como primitivos.
 
@@ -171,7 +176,6 @@ As entidades ganharam `id` com `assignId` (uma vez, `> 0`; `constraint \old(id) 
 
 ## 6. Pendências
 
-- Rodar `ServicePriceEntry` e `ProductPriceEntry` (E6-2).
-- `DateTimeInterval` (construtor, `ofMinutes`, `hashCode`, `toString`) e `DayOfWeekPt.from`/`toJava` ainda falham no ESC (R3, R6, R7).
-- Aplicar R7 a `TimeRange` e `DateTimeInterval` (combinar com o André). Confirmado no ESC da #15: `DateTimeInterval` falha em `InvariantExit` (construtor), `ofMinutes`, `hashCode`/`toString` (R3); `DayOfWeekPt.from` falha na pós-condição (`toJava()` tratado como não puro).
-- `assume`: nenhum até agora.
+- Nenhuma no conjunto alvo: `scripts/verify-all.sh` verde (E6-3). Resultado por classe em [`docs/verification/RESULTS.md`](verification/RESULTS.md).
+- `assume`: nenhum.
+- Fora do ESC por decisão (ver §2): serviços, repositórios e HTTP, cobertos por `--check` e testes.

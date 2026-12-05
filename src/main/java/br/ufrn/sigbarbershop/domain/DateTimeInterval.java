@@ -2,35 +2,60 @@ package br.ufrn.sigbarbershop.domain;
 
 import java.time.LocalDateTime;
 
-/** Half-open date-time interval {@code [start, end)}. */
+/**
+ * Half-open date-time interval {@code [start, end)}.
+ *
+ * <p>The bounds are also kept as seconds since 1970-01-01T00:00 ({@link #epochSecond}) so the
+ * invariant is over {@code long}s (docs/jml-notes.md R7).
+ */
 public final class DateTimeInterval {
 
     private final /*@ spec_public @*/ LocalDateTime start;
     private final /*@ spec_public @*/ LocalDateTime end;
+    private final /*@ spec_public @*/ long startSecond;
+    private final /*@ spec_public @*/ long endSecond;
 
-    //@ public invariant start.isBefore(end);
+    //@ public invariant startSecond < endSecond;
 
     //@ public normal_behavior
     //@   requires start != null && end != null;
-    //@   requires start.isBefore(end);
+    //@   requires epochSecond(start) < epochSecond(end);
     //@   ensures this.start == start && this.end == end;
     //@ also
     //@ public exceptional_behavior
     //@   requires start != null && end != null;
-    //@   requires !start.isBefore(end);
+    //@   requires epochSecond(start) >= epochSecond(end);
     //@   signals_only IllegalArgumentException;
     public DateTimeInterval(LocalDateTime start, LocalDateTime end) {
-        if (!start.isBefore(end)) {
+        long s = epochSecond(start);
+        long e = epochSecond(end);
+        if (s >= e) {
             throw new IllegalArgumentException("end must be after start");
         }
         this.start = start;
         this.end = end;
+        this.startSecond = s;
+        this.endSecond = e;
     }
 
-    /** Builds {@code [start, start + minutes)}. */
+    /** Seconds since 1970-01-01T00:00 of a naive date-time (no time zone involved). */
     //@ public normal_behavior
+    //@   requires t != null;
+    //@   ensures \result == t.toLocalDate().toEpochDay() * 86400L + t.toLocalTime().toSecondOfDay();
+    //@ pure
+    public static long epochSecond(LocalDateTime t) {
+        return t.toLocalDate().toEpochDay() * 86400L + t.toLocalTime().toSecondOfDay();
+    }
+
+    /**
+     * Builds {@code [start, start + minutes)}. Adding the minutes may leave the range supported by
+     * {@code java.time} ({@code DateTimeException}); the ESC cannot relate {@code plusMinutes} to
+     * the seconds, so this contract admits the exceptions (R21).
+     */
+    //@ public behavior
     //@   requires start != null && minutes > 0 && minutes <= 1_000_000;
     //@   ensures \result.start == start;
+    //@   signals_only IllegalArgumentException, java.time.DateTimeException;
     //@ also
     //@ public exceptional_behavior
     //@   requires start != null && minutes <= 0;
@@ -42,14 +67,16 @@ public final class DateTimeInterval {
         return new DateTimeInterval(start, start.plusMinutes(minutes));
     }
 
-    //@ ensures \result == start;
-    //@ pure
+    //@ public normal_behavior
+    //@   ensures \result == start;
+    //@ spec_pure
     public LocalDateTime start() {
         return start;
     }
 
-    //@ ensures \result == end;
-    //@ pure
+    //@ public normal_behavior
+    //@   ensures \result == end;
+    //@ spec_pure
     public LocalDateTime end() {
         return end;
     }
@@ -75,11 +102,14 @@ public final class DateTimeInterval {
                 && end.equals(((DateTimeInterval) o).end);
     }
 
+    // skipesc: value semantics conflict with Object.jml (theHashCode / modelString), R3.
+    //@ skipesc
     @Override
     public int hashCode() {
         return 31 * start.hashCode() + end.hashCode();
     }
 
+    //@ skipesc
     @Override
     public String toString() {
         return "[" + start + ", " + end + ")";

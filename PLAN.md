@@ -70,7 +70,13 @@ Ver MP §9 e §10. Resumo:
 - **Venda com pontos (mesma família da N3, 05/12):** excluir uma venda que já tem movimentação de pontos dá 409 "Venda possui historico de pontos" (no original, 500 pela FK), para não apagar histórico auditável (#27).
 - **D5/N5:** `valor_total = max(0, Σ itens − desconto)` (`Sale.total()`, #13).
 - **D5/N6:** itens só em venda ABERTA; senão 409 "Venda nao esta aberta" (`Sale.addItem`/`removeItem`, #13).
-- Os demais achados da D5 (N1, N2, N4, N7–N9), a D2 e a D4 continuam pendentes.
+- **D5/N7 (05/12):** no máximo uma regra de fidelidade **ativa** por item; criar ou ativar outra dá 409 "Item ja possui regra de fidelidade ativa" (#28).
+- **D5/N9 (05/12):** regra de fidelidade com serviço ou produto inexistente dá 404 "Servico/Produto nao encontrado" (era 500) (#28).
+- **D5/N2 = c (05/12):** o extrato de pontos sai no formato do frontend: `id_historico` (= id da movimentação, mantendo `id_movimentacao`), `tipo_movimentacao` em minúsculo (`"acumulo"`/`"resgate"`) e `descricao` ("Venda #3", "Atendimento #5"). Divergência documentada em relação à API Python. O serviço (`PointsService.statement`) já devolve esses dados; a serialização é da #34.
+- **Regra usada (mesma família da N3, 05/12):** excluir regra de fidelidade que já aparece no histórico de pontos dá 409 "Fidelidade possui historico de pontos" (era 500) (#28).
+- **Resgate (D3 = A, detalhes, 05/12):** custa os `pontos_uso` da regra; a regra precisa estar ativa e com custo > 0 (422 "Fidelidade nao permite resgate"); a origem é exatamente uma venda ou um atendimento **do próprio cliente** (422 "Origem do resgate deve ser uma venda ou um atendimento do cliente") (#28).
+- **D2 = A (05/12):** garantia do XOR da fidelidade no banco com `CHECK` (#46).
+- Os demais achados da D5 (N1, N4, N8) e a D4 continuam pendentes ou já foram tratados nas issues do André.
 
 ---
 

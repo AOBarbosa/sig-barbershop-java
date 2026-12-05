@@ -53,6 +53,8 @@ public final class DomainMessages {
     public static final String SERVICE_HAS_LOYALTY_RULE = "Servico possui regra de fidelidade vinculada";
     public static final String PRODUCT_HAS_LOYALTY_RULE = "Produto possui regra de fidelidade vinculada";
     public static final String SALE_HAS_POINTS = "Venda possui historico de pontos";
+    /** Duplicate phone of a person: 409 instead of the original 500 (finding N9). */
+    public static final String PHONE_TAKEN = "Telefone ja cadastrado para esta pessoa";
     public static final String SERVICE_ALREADY_LINKED = "Servico ja vinculado ao atendimento";
     public static final String PRODUCT_ALREADY_LINKED = "Produto ja vinculado a venda";
     /** Like a sale with points (D5/N3 family): the history is auditable, so no delete. */

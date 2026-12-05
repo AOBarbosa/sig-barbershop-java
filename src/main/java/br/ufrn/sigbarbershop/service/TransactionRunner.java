@@ -23,8 +23,7 @@ public interface TransactionRunner {
     //@ public exceptional_behavior
     //@   requires work != null;
     //@   signals (RuntimeException e) (* e is the exception thrown by work.run() *);
-    //@   signals (RuntimeException e) (* if this was the outermost call, no write of the
-    //@                                   transaction persists *);
+    //@   signals (RuntimeException e) (* if this was the outermost call, no write persists *);
     //@   signals_only RuntimeException, Error;
     <T> /*@ nullable @*/ T inTransaction(TransactionalWork<T> work);
 

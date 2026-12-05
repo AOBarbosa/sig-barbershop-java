@@ -276,6 +276,38 @@ public final class Sale {
         status = next;
     }
 
+    /**
+     * Rebuilds a stored sale (repositories: loading from storage or copying). Unlike the
+     * constructor, it accepts any status and the stored lines, and sets the id. Rejects data the
+     * aggregate never produces (duplicate product, too many lines, gross above the limit).
+     */
+    // skipesc: storage boundary, like PriceHistory.of (docs/jml-notes.md, R17); covered by tests.
+    //@ public behavior
+    //@   requires dateTime != null && paymentMethod != null && discount != null;
+    //@   requires status != null && items != null;
+    //@   ensures \result.id == id && \result.status == status && \result.size == items.size();
+    //@   signals_only IllegalArgumentException, IllegalStateException;
+    //@ skipesc
+    public static Sale restore(int id, int clientId, int cashierId, LocalDateTime dateTime,
+                               PaymentMethod paymentMethod, Money discount, SaleStatus status,
+                               List<SaleItem> items) {
+        Sale sale = new Sale(clientId, cashierId, dateTime, paymentMethod, discount);
+        long gross = 0;
+        for (SaleItem item : items) {
+            if (item == null || sale.hasProduct(item.productId()) || sale.size >= MAX_ITEMS) {
+                throw new IllegalArgumentException("inconsistent sale lines");
+            }
+            gross = gross + item.subtotalCents();
+            if (gross > Money.MAX_CENTS) {
+                throw new IllegalArgumentException("inconsistent sale lines");
+            }
+            sale.append(item);
+        }
+        sale.status = status;
+        sale.assignId(id);
+        return sale;
+    }
+
     /** Snapshot of the lines (unmodifiable). */
     // skipesc: ArrayList.add cannot be framed inside a pure method (docs/jml-notes.md, R13).
     //@ public normal_behavior

@@ -1,0 +1,118 @@
+' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.
+
+@startuml 02-nucleo-verificado
+title Núcleo verificado com OpenJML (ESC) — classes e invariantes de negócio
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #555555
+}
+hide empty members
+
+package "domain (núcleo verificado)" {
+  class Money {
+    ==
+    <size:11><i>inv: 0 <= cents && cents <= MAX_CENTS</i></size>
+  }
+  class Percentage {
+    ==
+    <size:11><i>inv: 0 <= hundredths && hundredths <= MAX_HUNDREDTHS</i></size>
+  }
+  class PriceEntry {
+    ==
+    <size:11><i>inv: hasEnd == (endDate != null)</i></size>
+    <size:11><i>inv: !hasEnd || endDay >= startDay</i></size>
+  }
+  class ServicePriceEntry {
+    ==
+    <size:11><i>inv: durationMinutes > 0</i></size>
+    <size:11><i>inv: points >= 0</i></size>
+  }
+  class ProductPriceEntry {
+    ==
+    <size:11><i>inv: points >= 0</i></size>
+  }
+  class PriceHistory<E extends PriceEntry> {
+    ==
+    <size:11><i>inv: (∀ int i, j; 0 <= i && i < j && j < size; !(!entries[i].hasEnd && entries[i].active && !entries[j].hasEnd && entries[j].active))</i></size>
+  }
+  class Sale {
+    ==
+    <size:11><i>inv: clientId > 0 && cashierId > 0</i></size>
+    <size:11><i>inv: 0 <= discountCents && discountCents <= Money.MAX_CENTS</i></size>
+    <size:11><i>inv: (∀ int i, j; 0 <= i && i < j && j < size; items[i].productId != items[j].productId)</i></size>
+  }
+  class SaleItem {
+    ==
+    <size:11><i>inv: productId > 0</i></size>
+    <size:11><i>inv: 0 < quantity && quantity <= MAX_QUANTITY</i></size>
+    <size:11><i>inv: 0 <= unitCents && unitCents <= Money.MAX_CENTS</i></size>
+    <size:11><i>inv: subtotalCents == unitCents * quantity</i></size>
+    <size:11><i>inv: 0 <= subtotalCents && subtotalCents <= Money.MAX_CENTS</i></size>
+  }
+  enum SaleStatus {
+  }
+  class Appointment {
+    ==
+    <size:11><i>inv: clientId > 0 && barberId > 0</i></size>
+    <size:11><i>inv: (∀ int i, j; 0 <= i && i < j && j < size; items[i].serviceId != items[j].serviceId)</i></size>
+  }
+  class AppointmentItem {
+    ==
+    <size:11><i>inv: serviceId > 0</i></size>
+    <size:11><i>inv: 0 <= chargedCents && chargedCents <= Money.MAX_CENTS</i></size>
+    <size:11><i>inv: 0 < durationMinutes && durationMinutes <= MAX_DURATION_MINUTES</i></size>
+  }
+  enum AppointmentStatus {
+  }
+  class LoyaltyRule {
+    ==
+    <size:11><i>inv: serviceId >= 0 && productId >= 0</i></size>
+    <size:11><i>inv: (serviceId > 0) != (productId > 0)</i></size>
+    <size:11><i>inv: 0 <= pointsEarned && pointsEarned <= MAX_POINTS</i></size>
+    <size:11><i>inv: 0 <= pointsToRedeem && pointsToRedeem <= MAX_POINTS</i></size>
+  }
+  class LoyaltyCalculator {
+  }
+  class PointsLedger {
+    ==
+    <size:11><i>inv: 0 <= balance && balance <= MAX_BALANCE</i></size>
+  }
+  class PointsMovement {
+    ==
+    <size:11><i>inv: clientId > 0 && ruleId > 0 && points > 0</i></size>
+    <size:11><i>inv: saleId >= 0 && appointmentId >= 0</i></size>
+    <size:11><i>inv: (saleId > 0) != (appointmentId > 0)</i></size>
+  }
+  class Availability {
+    ==
+    <size:11><i>inv: barberId > 0</i></size>
+    <size:11><i>inv: 0 <= startSecond && startSecond < endSecond && endSecond < SECONDS_PER_DAY</i></size>
+  }
+  class AvailabilityPolicy {
+  }
+  class TimeRange {
+    ==
+    <size:11><i>inv: 0 <= startSecond && startSecond < endSecond && endSecond < 86400</i></size>
+  }
+  class DateTimeInterval {
+    ==
+    <size:11><i>inv: startSecond < endSecond</i></size>
+  }
+}
+ServicePriceEntry --|> PriceEntry
+ServicePriceEntry --> Money
+ProductPriceEntry --|> PriceEntry
+ProductPriceEntry --> Money
+PriceHistory "1" *-- "*" PriceEntry
+Sale --> SaleStatus
+Sale "1" *-- "*" SaleItem
+Appointment --> AppointmentStatus
+Appointment "1" *-- "*" AppointmentItem
+Money -[hidden]down- Sale
+Sale -[hidden]down- LoyaltyRule
+LoyaltyRule -[hidden]down- Availability
+@enduml

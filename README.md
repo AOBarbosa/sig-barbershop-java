@@ -48,6 +48,7 @@ mvn -q compile        # compila
 mvn -q test           # testes unitários
 mvn verify            # testes + relatório de cobertura (target/site/jacoco)
 scripts/verify-all.sh      # verificação JML completa (requer OPENJML_HOME; ver abaixo)
+python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em docs/entrega/
 ```
 
 ## Banco MySQL

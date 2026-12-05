@@ -54,7 +54,7 @@ Use o `openjml-run`, não `java -cp ...:jmlruntime.jar`: só o `jmlruntime.jar` 
 
 Uma violação de contrato durante a execução aparece como mensagem do runtime JML no stderr.
 
-Os scripts definitivos (`verify-esc.sh`, `verify-rac.sh`, `verify-all.sh`) e a lista de classes alvo são da E6-2.
+Os scripts `scripts/verify-check.sh`, `verify-esc.sh`, `verify-rac.sh` e `verify-all.sh` (E6-2) automatizam esses comandos; o conjunto alvo do ESC está em `verification/targets.txt` (todo o domínio, cerca de 1 minuto). Serviços e repositórios ficam fora do ESC (transações com lambdas, I/O, coleções do JDK): os contratos deles passam pelo `--check` e pelos testes JUnit.
 
 ## 3. Primeira execução do ESC (`Money`)
 

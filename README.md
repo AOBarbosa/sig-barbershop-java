@@ -47,7 +47,7 @@ docs/                    documentação (em português)
 mvn -q compile        # compila
 mvn -q test           # testes unitários
 mvn verify            # testes + relatório de cobertura (target/site/jacoco)
-scripts/openjml-check.sh   # placeholder da verificação JML
+scripts/verify-all.sh      # verificação JML completa (requer OPENJML_HOME; ver abaixo)
 ```
 
 ## Verificação com OpenJML
@@ -57,13 +57,16 @@ scripts/openjml-check.sh   # placeholder da verificação JML
    unzip openjml-ubuntu-24.04-21.0.29.zip -d ~/openjml
    export OPENJML_HOME=~/openjml
    ```
-3. Na raiz do repositório:
+3. Na raiz do repositório, a verificação completa (cerca de 1 minuto):
    ```bash
-   $OPENJML_HOME/openjml --esc --progress --source-path src/main/java --specs-path specs src/main/java/br/ufrn/sigbarbershop/domain/Money.java   # estático
-   mkdir -p target/rac
-   $OPENJML_HOME/openjml --rac -d target/rac src/main/java/br/ufrn/sigbarbershop/domain/Money.java verification/rac/RacSmoke.java
-   $OPENJML_HOME/openjml-run -cp target/rac RacSmoke                                              # em tempo de execução
+   scripts/verify-all.sh
    ```
+   Ela roda, em sequência:
+   - `scripts/verify-check.sh`: `openjml --check` em **todo** o código (tipagem dos contratos JML);
+   - `scripts/verify-esc.sh`: ESC (verificação estática) no conjunto alvo de `verification/targets.txt` (o domínio);
+   - `scripts/verify-rac.sh`: RAC (contratos checados em execução) com os drivers de `verification/rac/`.
+
+   Cada script grava o log completo em `docs/verification/logs/` e termina com código `0` (ok), `1` (falha) ou `2` (OpenJML não configurado). O resultado por classe fica em [`docs/verification/RESULTS.md`](docs/verification/RESULTS.md).
 
 Restrições encontradas e o que não é provado: [`docs/jml-notes.md`](docs/jml-notes.md).
 

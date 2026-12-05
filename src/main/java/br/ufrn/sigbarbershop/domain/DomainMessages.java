@@ -59,6 +59,8 @@ public final class DomainMessages {
     public static final String PRODUCT_ALREADY_LINKED = "Produto ja vinculado a venda";
     /** Like a sale with points (D5/N3 family): the history is auditable, so no delete. */
     public static final String APPOINTMENT_HAS_POINTS = "Atendimento possui historico de pontos";
+    public static final String LOYALTY_HAS_POINTS = "Fidelidade possui historico de pontos";
+    public static final String LOYALTY_ACTIVE_RULE_EXISTS = "Item ja possui regra de fidelidade ativa";
     public static final String SLOT_UNAVAILABLE = "Horario indisponivel para este barbeiro";
     public static final String APPOINTMENT_NOT_OPEN = "Atendimento nao esta aberto";
     public static final String SALE_NOT_OPEN = "Venda nao esta aberta";
@@ -72,4 +74,6 @@ public final class DomainMessages {
     public static final String SERVICE_WITHOUT_PRICE = "Servico sem preco vigente";
     public static final String PRODUCT_WITHOUT_PRICE = "Produto sem preco vigente";
     public static final String INSUFFICIENT_POINTS = "Saldo de pontos insuficiente";
+    public static final String LOYALTY_NOT_REDEEMABLE = "Fidelidade nao permite resgate";
+    public static final String REDEEM_ORIGIN_MISMATCH = "Origem do resgate deve ser uma venda ou um atendimento do cliente";
 }

@@ -138,8 +138,11 @@ package "domain" {
   class DateTimeInterval {
     - start : LocalDateTime
     - end : LocalDateTime
+    - startSecond : long
+    - endSecond : long
     --
     + <<create>> DateTimeInterval(LocalDateTime, LocalDateTime)
+    + {static} epochSecond(LocalDateTime) : long
     + {static} ofMinutes(LocalDateTime, int) : DateTimeInterval
     + start() : LocalDateTime
     + end() : LocalDateTime
@@ -424,6 +427,8 @@ package "domain" {
   class TimeRange {
     - start : LocalTime
     - end : LocalTime
+    - startSecond : int
+    - endSecond : int
     --
     + <<create>> TimeRange(LocalTime, LocalTime)
     + start() : LocalTime
@@ -733,6 +738,13 @@ package "service" {
     + createComplete(PersonData, String, String, Role) : CustomerPersonView
     + delete(int) : void
   }
+  class LoyaltyRuleService {
+    + list() : List<LoyaltyRule>
+    + get(int) : LoyaltyRule
+    + create(Integer, Integer, int, int, boolean) : LoyaltyRule
+    + update(int, LoyaltyRuleUpdate) : LoyaltyRule
+    + delete(int) : void
+  }
   interface PasswordHasher {
     + hash(String) : String
     + verify(String, String) : boolean
@@ -750,6 +762,11 @@ package "service" {
     + create(int, String) : Phone
     + update(int, String, String) : Phone
     + delete(int, String) : void
+  }
+  class PointsService {
+    + balance(int) : long
+    + statement(int) : List<PointsStatementEntry>
+    + redeem(int, int, Integer, Integer) : PointsMovement
   }
   class ProductService {
     + list() : List<ProductView>
@@ -800,9 +817,13 @@ package "comandos e visões (records)" {
   }
   class CustomerView <<record>> {
   }
+  class LoyaltyRuleUpdate <<record>> {
+  }
   class PersonData <<record>> {
   }
   class PersonUpdate <<record>> {
+  }
+  class PointsStatementEntry <<record>> {
   }
   class ProductUpdate <<record>> {
   }
@@ -821,28 +842,34 @@ note as Dependencias
   BarberService: Barber, Person, Availability, Appointment
   CashierService: Cashier, Person, Sale
   CustomerService: Customer, Person, Appointment, Sale, PointsMovement
+  LoyaltyRuleService: LoyaltyRule, ServiceOffering, Product, PointsMovement
   PersonService: Person, Phone, Customer, Barber, Cashier
   PhoneService: Phone, Person
+  PointsService: Customer, PointsMovement, LoyaltyRule, Sale, Appointment
   ProductService: Product, Sale, LoyaltyRule
   SaleService: Sale, Customer, Cashier, Product, LoyaltyRule, PointsMovement
   ServiceOfferingService: ServiceOffering, Appointment, LoyaltyRule
   Todos recebem um TransactionRunner: cada operação roda em uma transação.
 end note
 AppointmentService -[hidden]down- CustomerService
-AuthService -[hidden]down- PasswordHasher
-AvailabilityService -[hidden]down- PersonService
-BarberService -[hidden]down- PhoneService
-CashierService -[hidden]down- ProductService
-CustomerService -[hidden]down- SaleService
-PasswordHasher -[hidden]down- ServiceOfferingService
-PersonService -[hidden]down- TransactionRunner
-PhoneService -[hidden]down- TransactionalWork
+AuthService -[hidden]down- LoyaltyRuleService
+AvailabilityService -[hidden]down- PasswordHasher
+BarberService -[hidden]down- PersonService
+CashierService -[hidden]down- PhoneService
+CustomerService -[hidden]down- PointsService
+LoyaltyRuleService -[hidden]down- ProductService
+PasswordHasher -[hidden]down- SaleService
+PersonService -[hidden]down- ServiceOfferingService
+PhoneService -[hidden]down- TransactionRunner
+PointsService -[hidden]down- TransactionalWork
 AppointmentUpdate -[hidden]down- CustomerPersonView
 AuthenticatedUser -[hidden]down- CustomerView
-AvailabilityUpdate -[hidden]down- PersonData
-BarberUpdate -[hidden]down- PersonUpdate
-BarberView -[hidden]down- ProductUpdate
-CustomerPersonView -[hidden]down- ProductView
-CustomerView -[hidden]down- ServiceOfferingUpdate
-PersonData -[hidden]down- ServiceOfferingView
+AvailabilityUpdate -[hidden]down- LoyaltyRuleUpdate
+BarberUpdate -[hidden]down- PersonData
+BarberView -[hidden]down- PersonUpdate
+CustomerPersonView -[hidden]down- PointsStatementEntry
+CustomerView -[hidden]down- ProductUpdate
+LoyaltyRuleUpdate -[hidden]down- ProductView
+PersonData -[hidden]down- ServiceOfferingUpdate
+PersonUpdate -[hidden]down- ServiceOfferingView
 @enduml

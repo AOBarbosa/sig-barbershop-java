@@ -29,14 +29,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src/main/java/br/ufrn/sigbarbershop"
 OUT = ROOT / "docs/entrega"
 
-# Núcleo verificado: as classes de domínio com contratos provados pelo ESC (docs/jml-notes.md).
+# Núcleo verificado: as regras de negócio do domínio (o pacote inteiro é provado pelo ESC, docs/verification/RESULTS.md).
 CORE = [
     "Money", "Percentage",
     "PriceEntry", "ServicePriceEntry", "ProductPriceEntry", "PriceHistory",
     "Sale", "SaleItem", "SaleStatus",
     "Appointment", "AppointmentItem", "AppointmentStatus",
     "LoyaltyRule", "LoyaltyCalculator", "PointsLedger", "PointsMovement",
-    "Availability", "AvailabilityPolicy",
+    "Availability", "AvailabilityPolicy", "TimeRange", "DateTimeInterval",
 ]
 
 DECL = re.compile(
@@ -62,7 +62,8 @@ TECHNICAL = re.compile(r"^id >= 0$|\\typeof|\] != null\)$|items\.length|entries\
 CORE_ROWS = [
     ["Money", "Percentage", "PriceEntry", "ServicePriceEntry", "ProductPriceEntry", "PriceHistory"],
     ["Sale", "SaleItem", "SaleStatus", "Appointment", "AppointmentItem", "AppointmentStatus"],
-    ["LoyaltyRule", "LoyaltyCalculator", "PointsLedger", "PointsMovement", "Availability", "AvailabilityPolicy"],
+    ["LoyaltyRule", "LoyaltyCalculator", "PointsLedger", "PointsMovement"],
+    ["Availability", "AvailabilityPolicy", "TimeRange", "DateTimeInterval"],
 ]
 
 

@@ -40,13 +40,13 @@ As regras abaixo são o objeto da verificação. Cada uma está escrita como con
 | Venda: total, desconto, itens só com a venda aberta, sem produto repetido | `Sale`, `SaleItem` | invariantes, laços com `maintaining`/`decreases`, pré-condições disjuntas | provado |
 | Atendimento: total, duração efetiva (mínimo de 30 min), serviços só com o atendimento aberto | `Appointment`, `AppointmentItem` | invariantes e laços com limites provados | provado |
 | Disponibilidade semanal e conflito por intervalo | `Availability`, `AvailabilityPolicy` | predicados `\exists` sobre segundos do dia | provado (fronteira com `java.time` em `skipesc`) |
-| Intervalos semiabertos `[início, fim)` | `TimeRange`, `DateTimeInterval` | invariante `start.isBefore(end)`, sobreposição | **pendente** (R7: invariante sobre `java.time`) |
+| Intervalos semiabertos `[início, fim)` | `TimeRange`, `DateTimeInterval` | invariante `start.isBefore(end)` (também em segundos, R7), sobreposição | provado |
 | Regra de fidelidade XOR (serviço ou produto) | `LoyaltyRule` | invariante `(serviceId > 0) != (productId > 0)` | provado |
 | Cálculo de pontos e saldo `>= 0` com resgate | `LoyaltyCalculator`, `PointsLedger`, `PointsMovement` | invariante `balance >= 0`; `redeem` garante `balance == \old(balance) - cost` | provado |
-| Máquinas de estado de atendimento e venda | `AppointmentStatus`, `SaleStatus` | `canTransitionTo` totalmente especificado; transição inválida → 409 | a executar (#38) |
-| Papel derivado e regras de acesso | `RoleResolver`, `AccessPolicy`, `ResponseMasking` | pós-condições por caso | a executar (#38) |
+| Máquinas de estado de atendimento e venda | `AppointmentStatus`, `SaleStatus` | `canTransitionTo` totalmente especificado; transição inválida → 409 | provado |
+| Papel derivado e regras de acesso | `RoleResolver`, `AccessPolicy`, `ResponseMasking` | pós-condições por caso | provado |
 
-A coluna "ESC hoje" segue `docs/jml-notes.md`. Fechar as provas que faltam é a issue #38.
+A coluna "ESC hoje" segue `docs/verification/RESULTS.md`: o **pacote `domain` inteiro** (41 classes) é provado pelo ESC, com **235 métodos provados, 0 inválidos e 0 timeouts**, 27 métodos com `skipesc` justificado e **nenhum `assume`**.
 
 As interfaces de repositório (`repository`) têm contratos sobre **atributos de modelo** (`contents`, `count`), de modo que a mesma especificação vale para a implementação em memória e para a JDBC. Os serviços (`service`) declaram, em `normal_behavior` e `exceptional_behavior`, quando cada erro HTTP (404, 409, 422) acontece.
 
@@ -91,8 +91,8 @@ Eles são **gerados a partir do código atual** por `python3 scripts/class-diagr
 
 | Técnica | Onde | O que garante |
 |---|---|---|
-| **ESC** (OpenJML + Z3) | núcleo do `domain` (§1.3) | os contratos valem para **todas** as entradas que satisfazem as pré-condições: invariantes preservadas, ausência de overflow, laços corretos |
+| **ESC** (OpenJML + Z3) | pacote `domain` inteiro (§1.3) | os contratos valem para **todas** as entradas que satisfazem as pré-condições: invariantes preservadas, ausência de overflow, laços corretos |
 | **RAC** | classes de infraestrutura, como o pool de conexões (`borrowedCount + freeCount() == size`, com várias threads) | os contratos são checados em tempo de execução, em cenários reais |
-| **Testes JUnit** | todas as camadas (363 testes) | os casos de cada rota, inclusive os erros, e os trechos que o ESC não alcança (`java.time`, coleções), marcados com `skipesc` e justificados |
+| **Testes JUnit** | todas as camadas (405 testes) | os casos de cada rota, inclusive os erros, e os trechos que o ESC não alcança (`java.time`, coleções), marcados com `skipesc` e justificados |
 
-O que não é provado, e o motivo, fica registrado em `docs/jml-notes.md` (restrições R1–R24 do OpenJML). A estratégia de verificação e os trechos anotados para a demonstração são os itens 3 e 4 da entrega.
+O que não é provado, e o motivo, fica registrado em `docs/jml-notes.md` (restrições R1–R28 do OpenJML). `scripts/verify-all.sh` roda tudo: `--check` em todo o código de produção (129 arquivos, 0 erros e 0 avisos), ESC do pacote `domain`, RAC e testes. A estratégia de verificação e os trechos anotados para a demonstração são os itens 3 e 4 da entrega.

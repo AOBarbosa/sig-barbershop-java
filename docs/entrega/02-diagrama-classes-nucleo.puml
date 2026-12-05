@@ -94,6 +94,14 @@ package "domain (núcleo verificado)" {
   }
   class AvailabilityPolicy {
   }
+  class TimeRange {
+    ==
+    <size:11><i>inv: 0 <= startSecond && startSecond < endSecond && endSecond < 86400</i></size>
+  }
+  class DateTimeInterval {
+    ==
+    <size:11><i>inv: startSecond < endSecond</i></size>
+  }
 }
 ServicePriceEntry --|> PriceEntry
 ServicePriceEntry --> Money
@@ -106,4 +114,5 @@ Appointment --> AppointmentStatus
 Appointment "1" *-- "*" AppointmentItem
 Money -[hidden]down- Sale
 Sale -[hidden]down- LoyaltyRule
+LoyaltyRule -[hidden]down- Availability
 @enduml

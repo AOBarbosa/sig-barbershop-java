@@ -177,25 +177,38 @@ CREATE TABLE FIDELIDADE (
     CONSTRAINT FK_FIDELIDADE_PRODUTO
         FOREIGN KEY (PRODUTO_id_produto) REFERENCES PRODUTO (id_produto),
     CONSTRAINT FK_FIDELIDADE_SERVICO
-        FOREIGN KEY (SERVICO_id_servico) REFERENCES SERVICO (id_servico)
+        FOREIGN KEY (SERVICO_id_servico) REFERENCES SERVICO (id_servico),
+    -- D2 = A: a regra referencia exatamente um de SERVICO ou PRODUTO (invariante de LoyaltyRule).
+    CONSTRAINT CK_FIDELIDADE_XOR
+        CHECK ((PRODUTO_id_produto IS NULL) <> (SERVICO_id_servico IS NULL))
 );
 
 CREATE TABLE HISTORICO_PONTOS (
-    id_movimentacao         INT      NOT NULL AUTO_INCREMENT,
-    CLIENTE_PESSOA_id_pessoa INT     NOT NULL,
-    VENDA_id_venda          INT      NOT NULL,
-    FIDELIDADE_id_fidelidade INT     NOT NULL,
-    pontos                  INT      NOT NULL,
-    tipo_movimentacao       ENUM('ACUMULA','USA') NOT NULL,
-    data_movimentacao       DATETIME NOT NULL,
+    id_movimentacao            INT      NOT NULL AUTO_INCREMENT,
+    CLIENTE_PESSOA_id_pessoa   INT      NOT NULL,
+    -- D1 = A: a origem é uma venda OU um atendimento (sem venda fictícia).
+    VENDA_id_venda             INT      NULL,
+    ATENDIMENTO_id_atendimento INT      NULL,
+    FIDELIDADE_id_fidelidade   INT      NOT NULL,
+    pontos                     INT      NOT NULL,
+    tipo_movimentacao          ENUM('ACUMULA','USA') NOT NULL,
+    data_movimentacao          DATETIME NOT NULL,
     PRIMARY KEY (id_movimentacao),
     KEY FK_HISTORICO_PONTOS_CLIENTE (CLIENTE_PESSOA_id_pessoa),
     KEY FK_HISTORICO_PONTOS_VENDA (VENDA_id_venda),
+    KEY FK_HISTORICO_PONTOS_ATENDIMENTO (ATENDIMENTO_id_atendimento),
     KEY FK_HISTORICO_PONTOS_FIDELIDADE (FIDELIDADE_id_fidelidade),
     CONSTRAINT FK_HISTORICO_PONTOS_CLIENTE
         FOREIGN KEY (CLIENTE_PESSOA_id_pessoa) REFERENCES CLIENTE (PESSOA_id_pessoa),
     CONSTRAINT FK_HISTORICO_PONTOS_VENDA
         FOREIGN KEY (VENDA_id_venda) REFERENCES VENDA (id_venda),
+    CONSTRAINT FK_HISTORICO_PONTOS_ATENDIMENTO
+        FOREIGN KEY (ATENDIMENTO_id_atendimento) REFERENCES ATENDIMENTO (id_atendimento),
     CONSTRAINT FK_HISTORICO_PONTOS_FIDELIDADE
-        FOREIGN KEY (FIDELIDADE_id_fidelidade) REFERENCES FIDELIDADE (id_fidelidade)
+        FOREIGN KEY (FIDELIDADE_id_fidelidade) REFERENCES FIDELIDADE (id_fidelidade),
+    -- Invariante de PointsMovement: exatamente uma origem.
+    CONSTRAINT CK_HISTORICO_PONTOS_ORIGEM
+        CHECK ((VENDA_id_venda IS NULL) <> (ATENDIMENTO_id_atendimento IS NULL)),
+    CONSTRAINT CK_HISTORICO_PONTOS_POSITIVO
+        CHECK (pontos > 0)
 );

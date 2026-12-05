@@ -1,0 +1,8 @@
+# Conjunto alvo do ESC (E6-2): um caminho por linha, relativo à raiz do repositório.
+# Linhas vazias e começadas por '#' são ignoradas.
+#
+# Todo o domínio puro (regras de negócio, sem I/O): roda em cerca de 1 minuto.
+# Serviços e repositórios ficam fora do ESC (transações com lambdas, I/O, coleções do JDK);
+# os contratos deles são conferidos pelo scripts/verify-check.sh (openjml --check) e pelos
+# testes JUnit. Ver docs/jml-notes.md.
+src/main/java/br/ufrn/sigbarbershop/domain/*.java

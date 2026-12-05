@@ -50,6 +50,15 @@ mvn verify            # testes + relatório de cobertura (target/site/jacoco)
 scripts/verify-all.sh      # verificação JML completa (requer OPENJML_HOME; ver abaixo)
 ```
 
+## Banco MySQL
+- `db/schema.sql` e `db/seed.sql` sobem num MySQL 8 limpo (≥ 8.0.16, que aplica `CHECK`).
+- Diferenças em relação ao schema original: `CHECK` do XOR serviço/produto em `FIDELIDADE` (D2) e origem dos pontos em `HISTORICO_PONTOS` como venda **ou** atendimento (D1), com `CHECK` de origem única e `pontos > 0`.
+- As senhas do seed estão em PBKDF2 (`app.SeedPasswordTool`); as credenciais de teste continuam `roberto@email.com` / `admin123`, `marcos@email.com` / `func123` e `carlos@email.com` / `cliente123`.
+- **Volumes antigos:** um volume MySQL criado com o schema/seed do projeto Python (hashes bcrypt) não faz login nem tem as colunas novas. Recrie-o:
+  ```bash
+  docker compose down -v
+  ```
+
 ## Verificação com OpenJML
 1. Baixe o zip do seu sistema na página de releases do OpenJML no GitHub (`openjml-ubuntu-24.04-21.0.29.zip` para Linux/WSL `amd64`). Ele traz o próprio JDK e o provador Z3.
 2. Instale:

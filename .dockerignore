@@ -1,0 +1,9 @@
+target/
+dist/
+.git/
+docs/
+verification/
+scripts/
+specs/
+*.zip
+.env

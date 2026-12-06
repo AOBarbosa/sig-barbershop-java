@@ -69,6 +69,24 @@ python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em d
   MYSQL_TEST_URL="jdbc:mysql://127.0.0.1:3306/sig_test?user=sig&password=sig&allowPublicKeyRetrieval=true&useSSL=false" mvn test
   ```
 
+## Docker (API + MySQL + frontend original)
+`docker-compose.yml` sobe três serviços: MySQL 8 (criado com `db/schema.sql` + `db/seed.sql`), a API Java (`Dockerfile`, Maven → JRE 17, `REPOSITORY=mysql`) e o **frontend original, sem alterações**.
+
+1. Clone o projeto original ao lado deste repositório (o compose procura o frontend em `../sig-barbershop/frontend`; para outro lugar, defina `FRONTEND_DIR`):
+   ```bash
+   git clone https://github.com/AOBarbosa/sig-barbershop.git ../sig-barbershop
+   ```
+2. Opcional: `cp .env.example .env` para mudar portas, senhas ou o segredo. Sem `.env`, valem os padrões de desenvolvimento do compose.
+3. Suba tudo:
+   ```bash
+   docker compose up --build
+   ```
+   Frontend em http://localhost:3000 e API em http://localhost:8000, com os logins do seed (`roberto@email.com` / `admin123`, `marcos@email.com` / `func123`, `carlos@email.com` / `cliente123`).
+
+- **Mesmo `JWT_SECRET` na API e no frontend:** o `middleware.ts` do frontend confere o token da sessão; o compose original não passava o segredo ao frontend, e os logins eram rejeitados.
+- **Imagem do frontend:** o `Dockerfile` original copia `.next/standalone`, que o `next.config` dele não gera; por isso o compose monta a imagem com `next build` + `next start`, sem tocar no código do frontend.
+- **Voltar ao seed** (ou depois de mudar o schema): `docker compose down -v`.
+
 ## Verificação com OpenJML
 1. Baixe o zip do seu sistema na página de releases do OpenJML no GitHub (`openjml-ubuntu-24.04-21.0.29.zip` para Linux/WSL `amd64`). Ele traz o próprio JDK e o provador Z3.
 2. Instale:

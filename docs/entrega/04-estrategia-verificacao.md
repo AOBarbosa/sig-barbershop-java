@@ -52,6 +52,12 @@ export OPENJML_HOME=~/openjml
 mvn -q clean test
 ```
 
+**macOS:** se o `java` padrão for um JDK 25 ou mais novo (o Homebrew instala o mais recente), o JaCoCo do projeto não instrumenta as classes e o `mvn` despeja milhares de linhas de stack trace, embora os testes passem. Antes de tudo, aponte o Maven para o JDK 21 (o OpenJML usa o JDK embutido e não é afetado):
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+```
+
 O `mvn test` aqui é só para aquecer o cache do Maven e confirmar que está tudo verde. Abra no editor `src/main/java/br/ufrn/sigbarbershop/domain/PointsLedger.java` e `Sale.java`. Aumente a fonte do terminal.
 
 **Plano B:** rode `scripts/verify-all.sh` e `scripts/demo-mutation.sh` uma vez antes. Os logs ficam em `docs/verification/logs/`; se algo falhar ao vivo, mostre o log mais recente com `ls -t docs/verification/logs/ | head` e `cat`.
@@ -69,7 +75,7 @@ scripts/verify-check.sh
 Saída esperada:
 
 ```
-== openjml --check (136 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
+== openjml --check (145 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
 CHECK OK (0 warnings)
 ```
 
@@ -150,8 +156,10 @@ O `PoolRac` exercita o pool de conexões (infraestrutura, fora do ESC) com 12 th
 ### Passo 6: testes e métricas (cerca de 15 s)
 
 ```bash
-mvn -q test && echo "TESTES OK"
+mvn -q test 2> /dev/null && echo "TESTES OK"
 ```
+
+O `2> /dev/null` esconde o log de um teste que provoca um erro 500 de propósito (`ApiServerTest`). Se aparecer só o prompt, sem `TESTES OK`, algum teste falhou: rode de novo sem o redirecionamento para ver qual.
 
 ```bash
 scripts/metrics.sh | sed -n '9,35p'
@@ -167,3 +175,20 @@ O primeiro deve terminar com `TESTES OK`. O segundo mostra o resumo das métrica
 | ESC demorando mais de 1 minuto | Interromper (`Ctrl+C`) e mostrar o último `esc-*.log` do plano B |
 | `mvn test` falha só no `SimpleConnectionPoolTest` | Teste sensível a tempo; rodar de novo |
 | Sem rede no computador da apresentação | O Maven já foi aquecido antes; usar `mvn -o -q test` (offline) |
+| `mvn` imprime milhares de linhas com `Unsupported class file major version` | JDK novo demais para o JaCoCo: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (macOS) e repetir |
+| Passo 4 termina com `MUTATION NOT CAUGHT` | A mutação não foi aplicada; confira se o `scripts/demo-mutation.sh` está atualizado (a versão antiga usava `sed -i`, que no macOS tem outra sintaxe) |
+
+### Ensaio (issue #43)
+
+Rodado do início ao fim num MacBook (Apple Silicon, macOS, OpenJML 21.0.29 para macOS, Maven com JDK 21), em 06/12/2026. Todas as saídas bateram com as esperadas acima.
+
+| Passo | Comando | Tempo medido |
+|---|---|---:|
+| Preparação | `mvn -q clean test` | 7 s |
+| 2 | `scripts/verify-check.sh` | 5 s |
+| 3 | `scripts/verify-esc.sh` (235 provados, 0 inválidos) | 25 s |
+| 4 | `scripts/demo-mutation.sh` (`MUTATION CAUGHT`) | 7 s |
+| 5 | `scripts/verify-rac.sh` | 9 s |
+| 6 | `mvn -q test` + `scripts/metrics.sh` | 6 s |
+
+Os comandos somam menos de 1 minuto; o restante dos 8 minutos é explicação. O ensaio encontrou e corrigiu dois problemas: o `sed -i` do passo 4 no macOS e o ruído do JaCoCo com JDK novo (acima). Os logs do plano B ficam em `docs/verification/logs/` da máquina onde o ensaio rodou (ignorados pelo git).

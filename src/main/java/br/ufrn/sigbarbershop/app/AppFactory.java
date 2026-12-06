@@ -6,7 +6,10 @@ import br.ufrn.sigbarbershop.http.JwtCodec;
 import br.ufrn.sigbarbershop.http.Router;
 import br.ufrn.sigbarbershop.http.routes.Access;
 import br.ufrn.sigbarbershop.http.routes.AuthRoutes;
+import br.ufrn.sigbarbershop.http.routes.CatalogRoutes;
+import br.ufrn.sigbarbershop.http.routes.LoyaltyRoutes;
 import br.ufrn.sigbarbershop.http.routes.PeopleRoutes;
+import br.ufrn.sigbarbershop.http.routes.SalesRoutes;
 import br.ufrn.sigbarbershop.http.routes.ScheduleRoutes;
 import br.ufrn.sigbarbershop.repository.memory.InMemoryAppointmentRepository;
 import br.ufrn.sigbarbershop.repository.memory.InMemoryAvailabilityRepository;
@@ -87,7 +90,9 @@ public final class AppFactory {
                 .register(router);
         new ScheduleRoutes(services.barbers(), services.availabilities(), services.appointments(), access)
                 .register(router);
-        // Catalog, sales, loyalty and points routes (Fernando's half of #34) register here.
+        new CatalogRoutes(services.serviceOfferings(), services.products(), access).register(router);
+        new SalesRoutes(services.sales(), access).register(router);
+        new LoyaltyRoutes(services.loyaltyRules(), services.points(), access).register(router);
 
         ApiServer server = new ApiServer(port, config.frontendUrl(), router, HTTP_THREADS);
         return new App(server, services, router);

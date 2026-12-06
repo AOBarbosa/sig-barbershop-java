@@ -95,6 +95,7 @@ scripts/package.sh --test      # gera dist/sig-barbershop-java-AAAAMMDD.zip e o 
 - [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) — análise do sistema original, inventário de endpoints, decisões.
 - [`docs/jml-guidelines.md`](docs/jml-guidelines.md) — diretrizes de especificação JML do projeto.
 - [`docs/jml-notes.md`](docs/jml-notes.md) — versão do OpenJML, comandos, restrições encontradas e o que não é provado.
+- [`docs/frontend/VALIDACAO.md`](docs/frontend/VALIDACAO.md) — fluxos do frontend original validados contra a API Java (roteiro Playwright e capturas).
 - [`docs/entrega/`](docs/entrega/) — pacote de entrega: descrição do problema, diagramas, trechos anotados, estratégia de verificação e roteiro da demo, métricas.
 
 ## Equipe

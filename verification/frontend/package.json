@@ -1,0 +1,11 @@
+{
+  "name": "sig-barbershop-frontend-flows",
+  "private": true,
+  "description": "Validation of the original frontend flows against the Java API (issue #52)",
+  "scripts": {
+    "flows": "node flows.js ../../docs/frontend/img"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}

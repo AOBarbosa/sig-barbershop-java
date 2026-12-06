@@ -6,14 +6,23 @@ import br.ufrn.sigbarbershop.domain.Availability;
 import br.ufrn.sigbarbershop.domain.Barber;
 import br.ufrn.sigbarbershop.domain.Cashier;
 import br.ufrn.sigbarbershop.domain.Customer;
+import br.ufrn.sigbarbershop.domain.LoyaltyRule;
 import br.ufrn.sigbarbershop.domain.Money;
 import br.ufrn.sigbarbershop.domain.Percentage;
 import br.ufrn.sigbarbershop.domain.Person;
 import br.ufrn.sigbarbershop.domain.Phone;
+import br.ufrn.sigbarbershop.domain.PointsMovement;
+import br.ufrn.sigbarbershop.domain.ProductPriceEntry;
 import br.ufrn.sigbarbershop.domain.ResponseMasking;
 import br.ufrn.sigbarbershop.domain.Role;
+import br.ufrn.sigbarbershop.domain.Sale;
+import br.ufrn.sigbarbershop.domain.SaleItem;
+import br.ufrn.sigbarbershop.domain.ServicePriceEntry;
 import br.ufrn.sigbarbershop.service.AuthenticatedUser;
 import br.ufrn.sigbarbershop.service.CustomerView;
+import br.ufrn.sigbarbershop.service.PointsStatementEntry;
+import br.ufrn.sigbarbershop.service.ProductView;
+import br.ufrn.sigbarbershop.service.ServiceOfferingView;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -153,6 +162,153 @@ public final class Views {
     public static Map<String, Object> busySlot(LocalDateTime start) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("data_hora_inicio", start);
+        return m;
+    }
+
+    // ---- catalog, sales, loyalty and points (Fernando's half of #34) ----
+
+    /**
+     * {@code ServicoResponse}: nome, ativo, preco, duracao_em_minutos, pontos_gerados, id_servico.
+     * Price, duration and points come from the current history entry ({@code null} without one).
+     */
+    public static Map<String, Object> service(ServiceOfferingView v) {
+        ServicePriceEntry c = v.current();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("nome", v.service().name());
+        m.put("ativo", v.service().active());
+        m.put("preco", c == null ? null : money(c.price()));
+        m.put("duracao_em_minutos", c == null ? null : c.durationMinutes());
+        m.put("pontos_gerados", c == null ? null : c.points());
+        m.put("id_servico", v.service().id());
+        return m;
+    }
+
+    /**
+     * {@code HistoricoServicoResponse}: id_historico, SERVICO_id_servico, preco, duracao_em_minutos,
+     * pontos_gerados, data_inicio, data_fim, ativo.
+     */
+    public static Map<String, Object> serviceHistory(int serviceId, ServicePriceEntry e) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id_historico", e.id());
+        m.put("SERVICO_id_servico", serviceId);
+        m.put("preco", money(e.price()));
+        m.put("duracao_em_minutos", e.durationMinutes());
+        m.put("pontos_gerados", e.points());
+        m.put("data_inicio", e.startDate());
+        m.put("data_fim", e.endDate());
+        m.put("ativo", e.active());
+        return m;
+    }
+
+    /**
+     * {@code ProdutoResponse}: nome, categoria, ativo, preco_venda, preco_custo, pontos_gerados,
+     * id_produto. {@code preco_custo} only for admins on reads ({@code showCost} is true on the
+     * create/update answers, as in the original).
+     */
+    public static Map<String, Object> product(ProductView v, boolean showCost) {
+        ProductPriceEntry c = v.current();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("nome", v.product().name());
+        m.put("categoria", v.product().category());
+        m.put("ativo", v.product().active());
+        m.put("preco_venda", c == null ? null : money(c.salePrice()));
+        m.put("preco_custo", c == null || !showCost ? null : money(c.costPrice()));
+        m.put("pontos_gerados", c == null ? null : c.points());
+        m.put("id_produto", v.product().id());
+        return m;
+    }
+
+    /**
+     * {@code HistoricoProdutoResponse}: id_historico, PRODUTO_id_produto, preco_venda, preco_custo,
+     * pontos_gerados, data_inicio, data_fim, ativo.
+     */
+    public static Map<String, Object> productHistory(int productId, ProductPriceEntry e, boolean showCost) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id_historico", e.id());
+        m.put("PRODUTO_id_produto", productId);
+        m.put("preco_venda", money(e.salePrice()));
+        m.put("preco_custo", showCost ? money(e.costPrice()) : null);
+        m.put("pontos_gerados", e.points());
+        m.put("data_inicio", e.startDate());
+        m.put("data_fim", e.endDate());
+        m.put("ativo", e.active());
+        return m;
+    }
+
+    /**
+     * {@code VendaResponse}: id_venda, CLIENTE_PESSOA_id_pessoa, CAIXA_PESSOA_id_pessoa, data_hora,
+     * valor_total, status, forma_pagamento, desconto.
+     */
+    public static Map<String, Object> sale(Sale s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id_venda", s.id());
+        m.put("CLIENTE_PESSOA_id_pessoa", s.clientId());
+        m.put("CAIXA_PESSOA_id_pessoa", s.cashierId());
+        m.put("data_hora", s.dateTime());
+        m.put("valor_total", money(s.total()));
+        m.put("status", s.status());
+        m.put("forma_pagamento", s.paymentMethod());
+        m.put("desconto", money(s.discount()));
+        return m;
+    }
+
+    /** {@code VendaProdutoResponse}: VENDA_id_venda, PRODUTO_id_produto, quantidade, preco_unitario. */
+    public static Map<String, Object> saleItem(int saleId, SaleItem item) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("VENDA_id_venda", saleId);
+        m.put("PRODUTO_id_produto", item.productId());
+        m.put("quantidade", item.quantity());
+        m.put("preco_unitario", money(item.unitPrice()));
+        return m;
+    }
+
+    /**
+     * {@code FidelidadeResponse}: SERVICO_id_servico, PRODUTO_id_produto, pontos_acumulados,
+     * pontos_uso, ativo, id_fidelidade (the absent reference is {@code null}).
+     */
+    public static Map<String, Object> loyaltyRule(LoyaltyRule r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("SERVICO_id_servico", r.serviceId() > 0 ? r.serviceId() : null);
+        m.put("PRODUTO_id_produto", r.productId() > 0 ? r.productId() : null);
+        m.put("pontos_acumulados", r.pointsEarned());
+        m.put("pontos_uso", r.pointsToRedeem());
+        m.put("ativo", r.active());
+        m.put("id_fidelidade", r.id());
+        return m;
+    }
+
+    /** {@code SaldoPontosResponse}: CLIENTE_PESSOA_id_pessoa, saldo. */
+    public static Map<String, Object> balance(int clientId, long balance) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("CLIENTE_PESSOA_id_pessoa", clientId);
+        m.put("saldo", balance);
+        return m;
+    }
+
+    /**
+     * One line of the points statement. The original {@code HistoricoPontosResponse} fields
+     * (id_movimentacao, CLIENTE_PESSOA_id_pessoa, VENDA_id_venda, FIDELIDADE_id_fidelidade, pontos,
+     * tipo_movimentacao, data_movimentacao) plus what the original frontend reads (decision
+     * D5/N2 = c): {@code id_historico}, {@code descricao} and {@code tipo_movimentacao} in lower case
+     * ({@code "acumulo"} / {@code "resgate"}). {@code ATENDIMENTO_id_atendimento} is the new origin
+     * column (decision D1); the absent origin is {@code null}.
+     */
+    public static Map<String, Object> pointsEntry(PointsStatementEntry e) {
+        return pointsEntry(e.movement(), e.kind(), e.description());
+    }
+
+    public static Map<String, Object> pointsEntry(PointsMovement mv, String kind, String description) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id_movimentacao", mv.id());
+        m.put("id_historico", mv.id());
+        m.put("CLIENTE_PESSOA_id_pessoa", mv.clientId());
+        m.put("VENDA_id_venda", mv.saleId() > 0 ? mv.saleId() : null);
+        m.put("ATENDIMENTO_id_atendimento", mv.appointmentId() > 0 ? mv.appointmentId() : null);
+        m.put("FIDELIDADE_id_fidelidade", mv.ruleId());
+        m.put("pontos", mv.points());
+        m.put("tipo_movimentacao", kind);
+        m.put("descricao", description);
+        m.put("data_movimentacao", mv.dateTime());
         return m;
     }
 

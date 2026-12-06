@@ -4,43 +4,43 @@ Gerado por `scripts/metrics.sh` em 2026-12-06. Não edite à mão: rode o script
 
 - **Fonte:** `src/main/java` (produção) e `src/test/java` (testes), lidos com o parser do próprio JDK.
 - **JML:** contado nos comentários `//@` e `/*@ ... @*/`.
-- **Provas:** log do ESC `docs/verification/logs/esc-20261206-132241.log`.
+- **Provas:** log do ESC `docs/verification/logs/esc-20261206-184036.log`.
 
 ## 5.1 Resumo
 
 | Métrica | Valor |
 |---|---:|
-| Arquivos `.java` de produção | 145 |
-| Tipos (classes + interfaces + enums + records) | 181 |
-| Classes | 99 |
+| Arquivos `.java` de produção | 148 |
+| Tipos (classes + interfaces + enums + records) | 184 |
+| Classes | 102 |
 | Interfaces | 20 |
 | Enums | 9 |
 | Records | 53 |
-| Métodos (sem construtores) | 835 |
-| Construtores | 92 |
+| Métodos (sem construtores) | 854 |
+| Construtores | 95 |
 | Métodos e construtores com contrato JML | 431 |
 | Tipos com invariante JML | 48 |
-| Linhas totais | 13207 |
-| Linhas de código (LOC, sem comentários e linhas em branco) | 7794 |
+| Linhas totais | 13639 |
+| Linhas de código (LOC, sem comentários e linhas em branco) | 8136 |
 | Linhas de especificação JML | 2335 |
-| Linhas de comentário comum | 1561 |
+| Linhas de comentário comum | 1616 |
 | Anotações JML (soma das palavras-chave da §5.3) | 3393 |
 | Métodos provados pelo ESC | 235 |
 | Métodos com `skipesc` (justificados em `docs/verification/RESULTS.md`) | 27 |
-| Arquivos de teste | 46 |
-| Métodos `@Test` | 392 |
-| Linhas de código de teste (LOC) | 5612 |
+| Arquivos de teste | 53 |
+| Métodos `@Test` | 433 |
+| Linhas de código de teste (LOC) | 6562 |
 
 ## 5.2 Por pacote
 
 | Pacote | Arquivos | Tipos | Métodos | Construtores | Com contrato | Com invariante | LOC | Linhas JML | Provados (ESC) | `skipesc` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `app` | 9 | 11 | 48 | 8 | 13 | 0 | 598 | 14 | 0 | 0 |
+| `app` | 9 | 11 | 48 | 8 | 13 | 0 | 604 | 14 | 0 | 0 |
 | `domain` | 42 | 42 | 219 | 38 | 235 | 23 | 1695 | 1360 | 235 | 27 |
-| `http` | 28 | 61 | 206 | 26 | 1 | 0 | 2592 | 1 | 0 | 0 |
+| `http` | 31 | 64 | 225 | 29 | 1 | 0 | 2928 | 1 | 0 | 0 |
 | `repository` | 33 | 35 | 235 | 6 | 101 | 25 | 1280 | 462 | 0 | 0 |
 | `service` | 33 | 32 | 127 | 14 | 81 | 0 | 1629 | 498 | 0 | 0 |
-| **Total** | 145 | 181 | 835 | 92 | 431 | 48 | 7794 | 2335 | 235 | 27 |
+| **Total** | 148 | 184 | 854 | 95 | 431 | 48 | 8136 | 2335 | 235 | 27 |
 
 ## 5.3 Anotações JML por palavra-chave (produção)
 

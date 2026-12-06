@@ -75,7 +75,7 @@ scripts/verify-check.sh
 Saída esperada:
 
 ```
-== openjml --check (145 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
+== openjml --check (148 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
 CHECK OK (0 warnings)
 ```
 
@@ -153,7 +153,7 @@ RAC OK (log: docs/verification/logs/rac-AAAAMMDD-HHMMSS.log)
 
 O `PoolRac` exercita o pool de conexões (infraestrutura, fora do ESC) com 12 threads e os contratos dele ligados.
 
-### Passo 6: testes e métricas (cerca de 15 s)
+### Passo 6: testes e métricas (cerca de 30 s)
 
 ```bash
 mvn -q test 2> /dev/null && echo "TESTES OK"
@@ -191,4 +191,15 @@ Rodado do início ao fim num MacBook (Apple Silicon, macOS, OpenJML 21.0.29 para
 | 5 | `scripts/verify-rac.sh` | 9 s |
 | 6 | `mvn -q test` + `scripts/metrics.sh` | 6 s |
 
-Os comandos somam menos de 1 minuto; o restante dos 8 minutos é explicação. O ensaio encontrou e corrigiu dois problemas: o `sed -i` do passo 4 no macOS e o ruído do JaCoCo com JDK novo (acima). Os logs do plano B ficam em `docs/verification/logs/` da máquina onde o ensaio rodou (ignorados pelo git).
+Repetido no **Linux** (Ubuntu, `amd64`, OpenJML 21.0.29 para Linux, JDK 21, o mesmo ambiente do WSL), em 06/12/2026, já com todas as rotas da #34 e a suíte HTTP da #50. Todas as saídas bateram com as esperadas; só mudaram o número de arquivos do `--check` (148) e o tempo dos testes, que agora sobem a API para testar as 73 rotas:
+
+| Passo | Comando | Tempo medido |
+|---|---|---:|
+| Preparação | `mvn -q clean test` | 26 s |
+| 2 | `scripts/verify-check.sh` (148 arquivos) | 3 s |
+| 3 | `scripts/verify-esc.sh` (235 provados, 0 inválidos) | 30 s |
+| 4 | `scripts/demo-mutation.sh` (`MUTATION CAUGHT`) | 6 s |
+| 5 | `scripts/verify-rac.sh` | 5 s |
+| 6 | `mvn -q test` + `scripts/metrics.sh` | 25 s |
+
+Os comandos somam pouco mais de 1 minuto; o restante dos 8 minutos é explicação. O ensaio encontrou e corrigiu dois problemas: o `sed -i` do passo 4 no macOS e o ruído do JaCoCo com JDK novo (acima). Os logs do plano B ficam em `docs/verification/logs/` da máquina onde o ensaio rodou (ignorados pelo git).

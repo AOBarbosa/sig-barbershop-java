@@ -196,6 +196,22 @@ public final class ApiServer {
         return q;
     }
 
+    /**
+     * Cookie value up to the first whitespace. A value never contains whitespace (RFC 6265,
+     * {@code cookie-octet}); the JDK server glues a following header written without a space after
+     * the colon (e.g. {@code Content-Type:application/json}) onto the Cookie line, and the token
+     * would then fail to verify.
+     */
+    static String cookieValue(String raw) {
+        String value = raw.trim();
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return value.substring(0, i);
+            }
+        }
+        return value;
+    }
+
     private static Map<String, String> cookies(HttpExchange ex) {
         Map<String, String> c = new LinkedHashMap<>();
         List<String> headers = ex.getRequestHeaders().get("Cookie");
@@ -206,7 +222,7 @@ public final class ApiServer {
             for (String part : header.split(";")) {
                 int i = part.indexOf('=');
                 if (i > 0) {
-                    c.putIfAbsent(part.substring(0, i).trim(), part.substring(i + 1).trim());
+                    c.putIfAbsent(part.substring(0, i).trim(), cookieValue(part.substring(i + 1)));
                 }
             }
         }

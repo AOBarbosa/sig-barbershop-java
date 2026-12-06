@@ -1,0 +1,83 @@
+# Development stack (issue #48): MySQL 8 + API Java + the ORIGINAL frontend, unchanged.
+#
+#   docker compose up --build
+#   frontend http://localhost:3000 · API http://localhost:8000
+#
+# The frontend comes from a clone of the original project (AOBarbosa/sig-barbershop) next to this
+# repository; set FRONTEND_DIR if it is elsewhere. Values come from .env (see .env.example); the
+# defaults below are development-only. The API and the frontend MUST share JWT_SECRET: the
+# frontend middleware verifies the session token (the original compose did not pass it).
+#
+# The database is created from db/schema.sql + db/seed.sql only when the volume is new. After a
+# schema change, or to go back to the seed: docker compose down -v
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-sig_barbershop}
+      MYSQL_USER: ${DB_USER:-barbershop}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-barbershop}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      REPOSITORY: mysql
+      API_PORT: "8000"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-sig_barbershop}
+      DB_USER: ${DB_USER:-barbershop}
+      DB_PASSWORD: ${DB_PASSWORD:-barbershop}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-troque-em-producao-32-bytes+}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      FRONTEND_URL: http://localhost:3000
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Fortaleza}
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  frontend:
+    # The original Dockerfile copies .next/standalone, which its next.config does not produce, so
+    # the image is built here with the plain "next build" + "next start", without touching the
+    # frontend code. NEXT_PUBLIC_API_URL is read by the browser, so it is the host address.
+    build:
+      context: ${FRONTEND_DIR:-../sig-barbershop/frontend}
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}
+      dockerfile_inline: |
+        FROM node:20-alpine
+        WORKDIR /app
+        RUN npm install -g pnpm@10
+        COPY package.json pnpm-lock.yaml ./
+        RUN CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile
+        COPY . .
+        ARG NEXT_PUBLIC_API_URL
+        ENV NEXT_PUBLIC_API_URL=$${NEXT_PUBLIC_API_URL} NEXT_TELEMETRY_DISABLED=1
+        RUN pnpm build
+        ENV NODE_ENV=production
+        EXPOSE 3000
+        CMD ["pnpm", "start"]
+    depends_on:
+      - api
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-troque-em-producao-32-bytes+}
+    ports:
+      - "3000:3000"
+
+volumes:
+  mysql_data:

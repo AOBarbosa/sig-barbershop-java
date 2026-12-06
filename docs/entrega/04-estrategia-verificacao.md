@@ -32,7 +32,7 @@ A regra prática é: **toda decisão de negócio que um serviço toma é delegad
 - **Coleções do JDK.** Métodos `pure` que montam uma `List` para devolver (cópias de leitura) não são prováveis (R13) e ficaram com `skipesc`. Eles não têm regra de negócio.
 - **Serviços, repositórios e HTTP fora do ESC.** Como explicado em §4.2, para eles a garantia vem do `--check` e dos testes, não de prova.
 - **Limites artificiais.** Para provar ausência de overflow, os tamanhos têm teto: até `MAX_ENTRIES` (2^20) entradas no histórico de preços, até 1.000 itens por venda (`MAX_ITEMS`) e saldo de pontos até 10^18. São valores muito acima de qualquer uso real.
-- **Ferramenta.** O OpenJML 21.0.29 roda só em Linux e macOS; no Windows, pelo WSL. Cada contorno de limitação está registrado com o sintoma em `docs/jml-notes.md` (restrições R1 a R28), e cada `skipesc`, com o motivo, em `docs/verification/RESULTS.md`.
+- **Ferramenta.** O OpenJML 21.0.29 roda só em Linux e macOS; no Windows, pelo WSL. Cada contorno de limitação está registrado com o sintoma em `docs/jml-notes.md` (restrições R1 a R29), e cada `skipesc`, com o motivo, em `docs/verification/RESULTS.md`.
 
 ## 4.4 Roteiro da demonstração ao vivo
 
@@ -75,7 +75,7 @@ scripts/verify-check.sh
 Saída esperada:
 
 ```
-== openjml --check (148 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
+== openjml --check (158 files) -> docs/verification/logs/check-AAAAMMDD-HHMMSS.log
 CHECK OK (0 warnings)
 ```
 

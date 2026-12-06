@@ -2,7 +2,6 @@ package br.ufrn.sigbarbershop.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ufrn.sigbarbershop.http.json.JsonParser;
@@ -169,8 +168,22 @@ class AppSmokeTest {
     }
 
     @Test
-    void mysqlIsNotWiredYet() {
-        Config mysql = Config.load(Map.of("JWT_SECRET", "x", "REPOSITORY", "mysql")::get);
-        assertThrows(ConfigException.class, () -> AppFactory.create(mysql, Clock.systemUTC(), 0));
+    void mysqlModeIsWiredAndConnectsLazily() throws Exception {
+        // #47: REPOSITORY=mysql builds the JDBC repositories; no connection is opened until a
+        // request needs one, so a missing database only fails that request (500), not the startup.
+        Config mysql = Config.load(Map.of("JWT_SECRET", "x", "REPOSITORY", "mysql", "DB_HOST", "127.0.0.1",
+                "DB_PORT", "1")::get);
+        AppFactory.App other = AppFactory.create(mysql, Clock.systemUTC(), 0);
+        other.server().start();
+        try {
+            HttpResponse<String> r = client.send(HttpRequest.newBuilder(
+                    URI.create("http://localhost:" + other.server().port() + "/servicos")).build(), BodyHandlers.ofString());
+            assertEquals(500, r.statusCode(), r.body());
+            assertEquals("200", String.valueOf(client.send(HttpRequest.newBuilder(
+                    URI.create("http://localhost:" + other.server().port() + "/health")).build(),
+                    BodyHandlers.ofString()).statusCode()), "health does not touch the database");
+        } finally {
+            other.server().stop();
+        }
     }
 }

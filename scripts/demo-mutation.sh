@@ -20,7 +20,9 @@ if ! grep -q "if (cost > balance) {" "$WORK/src/$TARGET"; then
   echo "mutation point not found in $TARGET"
   exit 2
 fi
-sed -i '/if (cost > balance) {/,/^        }/d' "$WORK/src/$TARGET"
+# Portable in-place edit (GNU and BSD/macOS sed differ on -i).
+sed '/if (cost > balance) {/,/^        }/d' "$WORK/src/$TARGET" > "$WORK/mutated.java" \
+  && mv "$WORK/mutated.java" "$WORK/src/$TARGET"
 
 echo "== mutation: PointsLedger.redeem without the 'cost > balance' check"
 diff -u "src/main/java/$TARGET" "$WORK/src/$TARGET" | sed -n '/^@@/,$p'

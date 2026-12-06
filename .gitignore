@@ -28,3 +28,8 @@ dist/
 
 # Verification logs (scripts/verify-*.sh); reference results go to docs/verification/RESULTS.md
 docs/verification/logs/*.log
+
+# Frontend flow validation (verification/frontend): dependencies and fresh screenshots
+verification/frontend/node_modules/
+verification/frontend/package-lock.json
+docs/frontend/img/*.png

@@ -80,11 +80,22 @@ python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em d
 
 Restrições encontradas e o que não é provado: [`docs/jml-notes.md`](docs/jml-notes.md).
 
+## Pacote de entrega
+O material da disciplina fica em [`docs/entrega/`](docs/entrega/). Para gerar as métricas e o zip, na raiz do repositório:
+```bash
+scripts/verify-all.sh          # deixa um log do ESC atualizado
+scripts/metrics.sh             # gera docs/entrega/05-metricas.md (só precisa do JDK)
+scripts/package.sh --test      # gera dist/sig-barbershop-java-AAAAMMDD.zip e o testa
+```
+- **`metrics.sh`:** conta classes, interfaces, métodos, LOC, anotações JML por palavra-chave, métodos com contrato e métodos provados (do log mais recente do ESC). Com `--esc`, roda o ESC antes.
+- **`package.sh`:** monta o zip com os arquivos do Git que não estão no `.gitignore`, sem `target/`, `.git`, `dist/` e logs. Com `--test`, extrai o zip numa pasta vazia e roda `mvn clean test` e `scripts/verify-all.sh` lá (o segundo só com `OPENJML_HOME` definido).
+
 ## Documentação
 - [`PLAN.md`](PLAN.md) — planejamento e issues.
 - [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) — análise do sistema original, inventário de endpoints, decisões.
 - [`docs/jml-guidelines.md`](docs/jml-guidelines.md) — diretrizes de especificação JML do projeto.
 - [`docs/jml-notes.md`](docs/jml-notes.md) — versão do OpenJML, comandos, restrições encontradas e o que não é provado.
+- [`docs/entrega/`](docs/entrega/) — pacote de entrega: descrição do problema, diagramas, trechos anotados, estratégia de verificação e roteiro da demo, métricas.
 
 ## Equipe
 André Barbosa e Fernando.

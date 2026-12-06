@@ -59,6 +59,15 @@ python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em d
   ```bash
   docker compose down -v
   ```
+- **API sobre o MySQL (sem Docker):** com o banco criado por `db/schema.sql` + `db/seed.sql`, rode a API com `REPOSITORY=mysql` e as variáveis `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD`:
+  ```bash
+  mvn -q package -DskipTests dependency:copy-dependencies -DincludeScope=runtime
+  REPOSITORY=mysql DB_USER=barbershop DB_PASSWORD=barbershop JWT_SECRET=dev-secret-troque-em-producao-32-bytes+ java -cp "target/sig-barbershop-java-0.1.0-SNAPSHOT.jar:target/dependency/*" br.ufrn.sigbarbershop.app.Main
+  ```
+- **Testes contra o MySQL (#47):** a suíte de contrato dos repositórios e o `JdbcTransactionRunnerTest` também rodam sobre os repositórios JDBC quando `MYSQL_TEST_URL` aponta para um banco **vazio**, criado só com o `db/schema.sql` (as tabelas são esvaziadas antes de cada teste). Sem a variável, esses testes são pulados.
+  ```bash
+  MYSQL_TEST_URL="jdbc:mysql://127.0.0.1:3306/sig_test?user=sig&password=sig&allowPublicKeyRetrieval=true&useSSL=false" mvn test
+  ```
 
 ## Verificação com OpenJML
 1. Baixe o zip do seu sistema na página de releases do OpenJML no GitHub (`openjml-ubuntu-24.04-21.0.29.zip` para Linux/WSL `amd64`). Ele traz o próprio JDK e o provador Z3.

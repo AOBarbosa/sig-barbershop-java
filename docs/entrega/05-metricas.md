@@ -10,37 +10,37 @@ Gerado por `scripts/metrics.sh` em 2026-12-06. Não edite à mão: rode o script
 
 | Métrica | Valor |
 |---|---:|
-| Arquivos `.java` de produção | 148 |
-| Tipos (classes + interfaces + enums + records) | 184 |
-| Classes | 102 |
-| Interfaces | 20 |
+| Arquivos `.java` de produção | 158 |
+| Tipos (classes + interfaces + enums + records) | 207 |
+| Classes | 121 |
+| Interfaces | 22 |
 | Enums | 9 |
-| Records | 53 |
-| Métodos (sem construtores) | 854 |
-| Construtores | 95 |
+| Records | 55 |
+| Métodos (sem construtores) | 989 |
+| Construtores | 114 |
 | Métodos e construtores com contrato JML | 431 |
 | Tipos com invariante JML | 48 |
-| Linhas totais | 13639 |
-| Linhas de código (LOC, sem comentários e linhas em branco) | 8136 |
+| Linhas totais | 14950 |
+| Linhas de código (LOC, sem comentários e linhas em branco) | 9157 |
 | Linhas de especificação JML | 2335 |
-| Linhas de comentário comum | 1616 |
-| Anotações JML (soma das palavras-chave da §5.3) | 3393 |
+| Linhas de comentário comum | 1700 |
+| Anotações JML (soma das palavras-chave da §5.3) | 3418 |
 | Métodos provados pelo ESC | 235 |
 | Métodos com `skipesc` (justificados em `docs/verification/RESULTS.md`) | 27 |
-| Arquivos de teste | 53 |
-| Métodos `@Test` | 433 |
-| Linhas de código de teste (LOC) | 6562 |
+| Arquivos de teste | 63 |
+| Métodos `@Test` | 437 |
+| Linhas de código de teste (LOC) | 6844 |
 
 ## 5.2 Por pacote
 
 | Pacote | Arquivos | Tipos | Métodos | Construtores | Com contrato | Com invariante | LOC | Linhas JML | Provados (ESC) | `skipesc` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `app` | 9 | 11 | 48 | 8 | 13 | 0 | 604 | 14 | 0 | 0 |
+| `app` | 9 | 11 | 50 | 8 | 13 | 0 | 649 | 14 | 0 | 0 |
 | `domain` | 42 | 42 | 219 | 38 | 235 | 23 | 1695 | 1360 | 235 | 27 |
 | `http` | 31 | 64 | 225 | 29 | 1 | 0 | 2928 | 1 | 0 | 0 |
-| `repository` | 33 | 35 | 235 | 6 | 101 | 25 | 1280 | 462 | 0 | 0 |
+| `repository` | 43 | 58 | 368 | 25 | 101 | 25 | 2256 | 462 | 0 | 0 |
 | `service` | 33 | 32 | 127 | 14 | 81 | 0 | 1629 | 498 | 0 | 0 |
-| **Total** | 148 | 184 | 854 | 95 | 431 | 48 | 8136 | 2335 | 235 | 27 |
+| **Total** | 158 | 207 | 989 | 114 | 431 | 48 | 9157 | 2335 | 235 | 27 |
 
 ## 5.3 Anotações JML por palavra-chave (produção)
 
@@ -67,7 +67,7 @@ Gerado por `scripts/metrics.sh` em 2026-12-06. Não edite à mão: rode o script
 | `spec_pure` | 0 | 46 | 0 | 31 | 0 | 77 |
 | `spec_public` | 0 | 97 | 0 | 28 | 73 | 198 |
 | `helper` | 0 | 57 | 0 | 0 | 0 | 57 |
-| `nullable` | 7 | 45 | 105 | 33 | 69 | 259 |
+| `nullable` | 7 | 45 | 105 | 58 | 69 | 284 |
 | `skipesc` | 0 | 26 | 0 | 0 | 0 | 26 |
 | `\forall` | 0 | 39 | 0 | 4 | 0 | 43 |
 | `\exists` | 0 | 7 | 0 | 1 | 0 | 8 |
@@ -76,7 +76,7 @@ Gerado por `scripts/metrics.sh` em 2026-12-06. Não edite à mão: rode o script
 
 ## 5.4 Como os números são contados
 
-- **Tipos e métodos:** inclui tipos aninhados (como os records de DTO) e métodos abstratos de interfaces (102 no total). Construtores implícitos não contam.
+- **Tipos e métodos:** inclui tipos aninhados (como os records de DTO) e métodos abstratos de interfaces (104 no total). Construtores implícitos não contam.
 - **Com contrato:** o método ou construtor tem logo antes de si um comentário JML com `requires`, `ensures`, `assignable`, `signals`, `*_behavior` ou `pure`.
 - **LOC:** linhas com código Java. Linhas só de JML ou só de comentário ficam de fora; uma linha com código e uma anotação curta, como `/*@ nullable @*/ String x;`, conta como código.
 - **Palavras-chave:** cada ocorrência conta uma vez. `behavior` não inclui `normal_behavior`/`exceptional_behavior`, e `pure` não inclui `spec_pure`.

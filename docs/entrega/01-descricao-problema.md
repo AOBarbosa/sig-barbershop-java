@@ -95,4 +95,4 @@ Eles são **gerados a partir do código atual** por `python3 scripts/class-diagr
 | **RAC** | classes de infraestrutura, como o pool de conexões (`borrowedCount + freeCount() == size`, com várias threads) | os contratos são checados em tempo de execução, em cenários reais |
 | **Testes JUnit** | todas as camadas (405 testes) | os casos de cada rota, inclusive os erros, e os trechos que o ESC não alcança (`java.time`, coleções), marcados com `skipesc` e justificados |
 
-O que não é provado, e o motivo, fica registrado em `docs/jml-notes.md` (restrições R1–R28 do OpenJML). `scripts/verify-all.sh` roda tudo: `--check` em todo o código de produção (129 arquivos, 0 erros e 0 avisos), ESC do pacote `domain`, RAC e testes. A estratégia de verificação e os trechos anotados para a demonstração são os itens 3 e 4 da entrega.
+O que não é provado, e o motivo, fica registrado em `docs/jml-notes.md` (restrições R1–R29 do OpenJML). `scripts/verify-all.sh` roda tudo: `--check` em todo o código de produção (158 arquivos, 0 erros e 0 avisos), ESC do pacote `domain`, RAC e testes. A estratégia de verificação e os trechos anotados para a demonstração são os itens 3 e 4 da entrega.

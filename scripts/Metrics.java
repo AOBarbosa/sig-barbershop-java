@@ -1,4 +1,9 @@
+import com.sun.source.tree.AssertTree;
 import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.DoWhileLoopTree;
+import com.sun.source.tree.EnhancedForLoopTree;
+import com.sun.source.tree.ForLoopTree;
+import com.sun.source.tree.WhileLoopTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.tree.Tree;
@@ -21,6 +26,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.lang.model.element.Modifier;
 import java.util.stream.Stream;
 import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
@@ -45,9 +51,9 @@ public final class Metrics {
     /** JML keywords counted, in the order they are printed. */
     static final List<String> KEYWORDS = List.of(
             "normal_behavior", "exceptional_behavior", "behavior", "also",
-            "requires", "ensures", "signals", "signals_only", "assignable",
-            "invariant", "constraint", "represents", "model", "\\datagroup",
-            "maintaining", "decreases", "loop_writes",
+            "requires", "ensures", "signals", "signals_only", "assignable", "assigns",
+            "invariant", "initially", "constraint", "represents", "model", "\\datagroup",
+            "maintaining", "loop_invariant", "decreases", "loop_writes", "assert",
             "pure", "spec_pure", "spec_public", "helper", "nullable", "skipesc",
             "\\forall", "\\exists", "\\old", "\\result");
 
@@ -55,6 +61,7 @@ public final class Metrics {
     static final Pattern CONTRACT = Pattern.compile(
             "\\b(normal_behavior|exceptional_behavior|behavior|requires|ensures|assignable|signals|signals_only|pure|spec_pure)\\b");
 
+    static final Pattern LOOP_SPEC = Pattern.compile("\\b(maintaining|loop_invariant|decreases|loop_writes)\\b");
     static final Pattern LINE_JML = Pattern.compile("//@(.*)");
     static final Pattern BLOCK_JML = Pattern.compile("/\\*@(.*?)@?\\*/", Pattern.DOTALL);
 
@@ -63,6 +70,9 @@ public final class Metrics {
         int files, classes, interfaces, enums, records, methods, constructors, abstractMethods;
         int linesTotal, linesCode, linesJml, linesComment;
         int methodsWithContract, typesWithInvariant, tests;
+        /** Course spreadsheet: types with JML of each kind, and loops with a loop specification. */
+        int classesWithJml, subclassesWithJml, abstractsWithJml, implementersWithJml;
+        int loops, specifiedLoops, javaAsserts;
         final Map<String, Integer> keywords = new LinkedHashMap<>();
         int proved, skipped;
 
@@ -79,6 +89,9 @@ public final class Metrics {
             linesJml += o.linesJml; linesComment += o.linesComment;
             methodsWithContract += o.methodsWithContract; typesWithInvariant += o.typesWithInvariant;
             tests += o.tests; proved += o.proved; skipped += o.skipped;
+            classesWithJml += o.classesWithJml; subclassesWithJml += o.subclassesWithJml;
+            abstractsWithJml += o.abstractsWithJml; implementersWithJml += o.implementersWithJml;
+            loops += o.loops; specifiedLoops += o.specifiedLoops; javaAsserts += o.javaAsserts;
             o.keywords.forEach((k, v) -> keywords.merge(k, v, Integer::sum));
         }
 
@@ -217,7 +230,92 @@ public final class Metrics {
             if (invariant) {
                 s.typesWithInvariant++;
             }
+            countKinds(c);
             return super.visitClass(c, v);
+        }
+
+        /** Spreadsheet columns B, D, E and F: the JML of the type itself (nested types are left out). */
+        private void countKinds(ClassTree c) {
+            int start = (int) pos.getStartPosition(cu, c);
+            int end = (int) pos.getEndPosition(cu, c);
+            if (start < 0 || end <= start) {
+                return;
+            }
+            StringBuilder own = new StringBuilder(src.substring(start, end));
+            for (Tree member : c.getMembers()) {
+                if (member instanceof ClassTree) {
+                    int ms = (int) pos.getStartPosition(cu, member) - start;
+                    int me = (int) pos.getEndPosition(cu, member) - start;
+                    for (int i = Math.max(0, ms); i < Math.min(own.length(), me); i++) {
+                        own.setCharAt(i, ' ');
+                    }
+                }
+            }
+            if (jmlText(own.toString()).isBlank()) {
+                return;
+            }
+            boolean isInterface = c.getKind() == Tree.Kind.INTERFACE;
+            boolean isAbstract = c.getModifiers().getFlags().contains(Modifier.ABSTRACT);
+            if (!isInterface) {
+                s.classesWithJml++;
+            }
+            if (c.getKind() == Tree.Kind.CLASS && c.getExtendsClause() != null) {
+                s.subclassesWithJml++;
+            }
+            if (isInterface || (c.getKind() == Tree.Kind.CLASS && isAbstract)) {
+                s.abstractsWithJml++;
+            }
+            if (!isInterface && !c.getImplementsClause().isEmpty()) {
+                s.implementersWithJml++;
+            }
+        }
+
+        @Override
+        public Void visitForLoop(ForLoopTree t, Void v) {
+            loop(t);
+            return super.visitForLoop(t, v);
+        }
+
+        @Override
+        public Void visitEnhancedForLoop(EnhancedForLoopTree t, Void v) {
+            loop(t);
+            return super.visitEnhancedForLoop(t, v);
+        }
+
+        @Override
+        public Void visitWhileLoop(WhileLoopTree t, Void v) {
+            loop(t);
+            return super.visitWhileLoop(t, v);
+        }
+
+        @Override
+        public Void visitDoWhileLoop(DoWhileLoopTree t, Void v) {
+            loop(t);
+            return super.visitDoWhileLoop(t, v);
+        }
+
+        @Override
+        public Void visitAssert(AssertTree t, Void v) {
+            s.javaAsserts++;
+            return super.visitAssert(t, v);
+        }
+
+        /** A loop is specified when the JML lines right above it have a loop clause. */
+        private void loop(Tree loop) {
+            s.loops++;
+            int start = (int) pos.getStartPosition(cu, loop);
+            String[] before = src.substring(0, Math.max(0, start)).split("\n", -1);
+            StringBuilder jml = new StringBuilder();
+            for (int i = before.length - 2; i >= 0; i--) {
+                String line = before[i].strip();
+                if (!(line.startsWith("//@") || line.startsWith("/*@") || line.startsWith("@") || line.endsWith("@*/"))) {
+                    break;
+                }
+                jml.append(line).append('\n');
+            }
+            if (LOOP_SPEC.matcher(jml).find()) {
+                s.specifiedLoops++;
+            }
         }
     }
 
@@ -401,8 +499,51 @@ public final class Metrics {
         o.append("- **Palavras-chave:** cada ocorr\u00eancia conta uma vez. `behavior` n\u00e3o inclui `normal_behavior`/`exceptional_behavior`, e `pure` n\u00e3o inclui `spec_pure`.\n");
         o.append("- **Testes:** `@Test` conta os m\u00e9todos escritos. O Maven executa mais casos, porque a su\u00edte abstrata de contrato dos reposit\u00f3rios roda uma vez para cada implementa\u00e7\u00e3o.\n");
         o.append("- **Provados:** m\u00e9todos com `Completed proof ... - no warnings` no log do ESC, que roda s\u00f3 no conjunto alvo (`verification/targets.txt`).\n\n");
-        o.append("> Planilha da disciplina: os campos acima seguem a issue #42 e ser\u00e3o renomeados para os da planilha de quantitativos quando ela for divulgada.\n");
+        sheet(o, total);
         System.out.print(o);
+    }
+
+    /** Columns of the course spreadsheet ("Planilha com Quantitativos"), in its order. */
+    static void sheet(StringBuilder o, Stats t) {
+        Map<String, Integer> k = t.keywords;
+        o.append("## 5.5 Planilha de quantitativos da disciplina\n\n");
+        o.append("Valores da `docs/entrega/planilha-quantitativos.xlsx`, na ordem das colunas da planilha (c\u00f3digo de produ\u00e7\u00e3o).\n\n");
+        o.append("| Coluna | Campo da planilha | Valor | Como \u00e9 contado |\n|---|---|---:|---|\n");
+        cell(o, "B", "N\u00famero de Classes com Anota\u00e7\u00f5es JML", t.classesWithJml,
+                "classes, enums e records com JML no pr\u00f3prio corpo (tipos aninhados contam \u00e0 parte)");
+        cell(o, "C", "Quantidade de M\u00e9todos com Anota\u00e7\u00f5es JML", t.methodsWithContract,
+                "m\u00e9todos e construtores com contrato logo antes (\u00a75.4)");
+        cell(o, "D", "Quantidade de Subclasses com Anota\u00e7\u00f5es JML (Especifica\u00e7\u00e3o de Heran\u00e7a)", t.subclassesWithJml,
+                "classes com `extends` e JML");
+        cell(o, "E", "Quantidade de Interfaces/Classes Abstratas com Anota\u00e7\u00f5es JML", t.abstractsWithJml,
+                "interfaces e classes `abstract` com JML");
+        cell(o, "F", "Quantidade de Classes que Implementam Interfaces com Anota\u00e7\u00f5es JML", t.implementersWithJml,
+                "classes, enums e records com `implements` e JML");
+        cell(o, "G", "invariant", k.get("invariant"), "");
+        cell(o, "H", "initially", k.get("initially"), "");
+        cell(o, "I", "constraint", k.get("constraint"), "");
+        cell(o, "J", "requires", k.get("requires"), "");
+        cell(o, "K", "ensures", k.get("ensures"), "");
+        cell(o, "L", "assignable ou assigns", k.get("assignable") + k.get("assigns"), "");
+        cell(o, "M", "pure", k.get("pure"), "s\u00f3 `pure`; `spec_pure`: " + k.get("spec_pure"));
+        cell(o, "N", "helper", k.get("helper"), "");
+        cell(o, "O", "normal_behaviour", k.get("normal_behavior"), "grafado `normal_behavior` no c\u00f3digo");
+        cell(o, "P", "exceptional_behaviour", k.get("exceptional_behavior"), "grafado `exceptional_behavior` no c\u00f3digo");
+        cell(o, "Q", "signals_only", k.get("signals_only"), "");
+        cell(o, "R", "also", k.get("also"), "");
+        cell(o, "S", "\\forall", k.get("\\forall"), "");
+        cell(o, "T", "\\exists", k.get("\\exists"), "");
+        cell(o, "U", "assert", k.get("assert") + t.javaAsserts,
+                "`assert` em JML (" + k.get("assert") + ") e do Java (" + t.javaAsserts + "), que o OpenJML tamb\u00e9m verifica");
+        cell(o, "V", "Loops especificados", t.specifiedLoops,
+                "la\u00e7os com `maintaining`/`loop_invariant`/`decreases`/`loop_writes` logo acima (de " + t.loops + " la\u00e7os)");
+        cell(o, "W", "Modelos (represents)", k.get("represents"),
+                "cl\u00e1usulas `represents`; atributos `model`: " + k.get("model"));
+    }
+
+    static void cell(StringBuilder o, String column, String name, int value, String how) {
+        o.append("| ").append(column).append(" | ").append(name).append(" | ").append(value).append(" | ")
+                .append(how).append(" |\n");
     }
 
     static void row(StringBuilder o, String name, int value) {

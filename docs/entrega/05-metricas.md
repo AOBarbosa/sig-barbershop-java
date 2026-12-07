@@ -1,10 +1,10 @@
 # 5. Métricas
 
-Gerado por `scripts/metrics.sh` em 2026-12-06. Não edite à mão: rode o script de novo.
+Gerado por `scripts/metrics.sh` em 2026-12-07. Não edite à mão: rode o script de novo.
 
 - **Fonte:** `src/main/java` (produção) e `src/test/java` (testes), lidos com o parser do próprio JDK.
 - **JML:** contado nos comentários `//@` e `/*@ ... @*/`.
-- **Provas:** log do ESC `docs/verification/logs/esc-20261206-184036.log`.
+- **Provas:** log do ESC `docs/verification/logs/esc-20261207-092213.log`.
 
 ## 5.1 Resumo
 

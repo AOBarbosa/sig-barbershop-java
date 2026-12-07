@@ -4,7 +4,20 @@ Backend do **sig-barbershop** (sistema de gestão de barbearia) reescrito em **J
 
 Projeto da disciplina *Lógica Aplicada à Engenharia de Software* (UFRN). Versão original (Python/FastAPI + MySQL) desenvolvida na disciplina de Banco de Dados; o frontend Next.js original continua consumindo a mesma API REST.
 
-> **Status:** esqueleto criado. Nenhuma funcionalidade implementada ainda. Veja o andamento em [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) e o planejamento das issues em [`PLAN.md`](PLAN.md).
+> **Status:** concluído. As 73 rotas da API original estão implementadas, em memória e sobre MySQL, e o frontend original roda sem alterações. O pacote `domain` inteiro é provado pelo ESC do OpenJML. As diferenças em relação à API Python estão todas documentadas em [`docs/DIVERGENCES.md`](docs/DIVERGENCES.md).
+
+## Resultados
+| O quê | Resultado | Detalhes |
+|---|---|---|
+| Verificação estática (ESC) do pacote `domain` | **235 métodos provados, 0 inválidos**, 27 `skipesc` justificados, nenhum `assume` | [`docs/verification/RESULTS.md`](docs/verification/RESULTS.md) |
+| `openjml --check` em todo o código de produção | **0 erros, 0 avisos** (158 arquivos) | `scripts/verify-check.sh` |
+| Verificação em execução (RAC) | **sem violações** (`Money`; pool de conexões com 12 threads) | `scripts/verify-rac.sh` |
+| Testes JUnit | **495 testes**, todos verdes (os da suíte JDBC exigem MySQL) | `mvn test` |
+| Cobertura (JaCoCo) | **96,3% das linhas, 86,2% dos ramos, 97,9% dos métodos** | [`docs/verification/COBERTURA.md`](docs/verification/COBERTURA.md) |
+| Comparação lado a lado com a API Python | **159 passos** (as 73 rotas): 118 iguais, 41 divergências documentadas, **0 não documentadas** | [`docs/verification/PARIDADE.md`](docs/verification/PARIDADE.md) |
+| Frontend original contra a API Java (Playwright) | as 23 telas da equipe abrem; login nos 3 papéis, agendamento público, serviços, produtos, venda, atendimento, pontos e fidelidade | [`docs/frontend/VALIDACAO.md`](docs/frontend/VALIDACAO.md) |
+
+Métricas de código e de JML (tipos, LOC, linhas de especificação, contratos): [`docs/entrega/05-metricas.md`](docs/entrega/05-metricas.md).
 
 ## Stack
 | Função | Escolha |
@@ -41,15 +54,37 @@ docs/                    documentação (em português)
 - JDK 17 ou superior (o build usa `--release 17`).
 - Maven 3.9+.
 - OpenJML **21.0.29** (validado), só para a verificação. Roda em macOS e Linux; no Windows, somente via WSL. Veja a seção abaixo.
+- **macOS com Homebrew:** se o `java` padrão for um JDK 25 ou mais novo, o JaCoCo do projeto não instrumenta as classes e o `mvn` despeja milhares de linhas de erro (os testes passam). Use o JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
 
 ## Comandos
 ```bash
 mvn -q compile        # compila
 mvn -q test           # testes unitários
 mvn verify            # testes + relatório de cobertura (target/site/jacoco)
+python3 scripts/coverage-report.py       # resume a cobertura em docs/verification/COBERTURA.md
 scripts/verify-all.sh      # verificação JML completa (requer OPENJML_HOME; ver abaixo)
 python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em docs/entrega/
 ```
+
+## Executar a API (em memória)
+Sem banco: os dados de exemplo de `db/seed.sql` são carregados na memória ao subir (`REPOSITORY=memory`, o padrão).
+```bash
+mvn -q compile
+JWT_SECRET=dev-secret-troque-em-producao-32-bytes+ API_PORT=8000 java -cp target/classes br.ufrn.sigbarbershop.app.Main
+curl http://localhost:8000/health          # {"status":"ok"}
+```
+Logins do seed: `roberto@email.com` / `admin123` (admin), `marcos@email.com` / `func123` (funcionário) e `carlos@email.com` / `cliente123` (cliente).
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `JWT_SECRET` | — (**obrigatória**) | segredo do JWT; o frontend precisa do mesmo valor |
+| `API_PORT` | `8000` | porta HTTP |
+| `REPOSITORY` | `memory` | `memory` ou `mysql` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `localhost`, `3306`, `sig_barbershop`, `root`, vazio | conexão com `REPOSITORY=mysql` |
+| `JWT_EXPIRE_MINUTES` | `60` | validade do token |
+| `FRONTEND_URL` | `http://localhost:3000` | origem liberada no CORS |
+| `APP_TIMEZONE` | fuso do sistema | relógio usado em datas "de hoje" |
+| `PBKDF2_ITERATIONS` | `600000` | custo do hash das senhas novas |
 
 ## Banco MySQL
 - `db/schema.sql` e `db/seed.sql` sobem num MySQL 8 limpo (≥ 8.0.16, que aplica `CHECK`).
@@ -107,6 +142,13 @@ python3 scripts/class-diagram.py --png   # regenera os diagramas de classes em d
 
 Restrições encontradas e o que não é provado: [`docs/jml-notes.md`](docs/jml-notes.md).
 
+## Comparação com a API Python original
+`scripts/compare-apis.py` manda a mesma sequência de requisições (159 passos, cobrindo as 73 rotas) à API Python original e à API Java, a partir do mesmo seed, e compara status e JSON, inclusive a ordem das chaves. Cada diferença precisa corresponder a um item de [`docs/DIVERGENCES.md`](docs/DIVERGENCES.md); senão, o script falha.
+```bash
+python3 scripts/compare-apis.py --python http://localhost:8001 --java http://localhost:8002
+```
+O docstring do script explica como subir as duas APIs (a Python com o `schema.sql` e o `seed.sql` originais). O roteiro altera dados, então recarregue o seed antes de cada execução. Resultado: [`docs/verification/PARIDADE.md`](docs/verification/PARIDADE.md).
+
 ## Pacote de entrega
 O material da disciplina fica em [`docs/entrega/`](docs/entrega/). Para gerar as métricas e o zip, na raiz do repositório:
 ```bash
@@ -120,10 +162,12 @@ scripts/package.sh --test      # gera dist/sig-barbershop-java-AAAAMMDD.zip e o 
 ## Documentação
 - [`PLAN.md`](PLAN.md) — planejamento e issues.
 - [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) — análise do sistema original, inventário de endpoints, decisões.
+- [`docs/DIVERGENCES.md`](docs/DIVERGENCES.md) — tudo em que a API Java difere da original, de propósito (correções, forma, infraestrutura).
+- [`docs/verification/RESULTS.md`](docs/verification/RESULTS.md), [`COBERTURA.md`](docs/verification/COBERTURA.md) e [`PARIDADE.md`](docs/verification/PARIDADE.md) — resultados da verificação JML, da cobertura e da comparação com a API Python.
 - [`docs/jml-guidelines.md`](docs/jml-guidelines.md) — diretrizes de especificação JML do projeto.
 - [`docs/jml-notes.md`](docs/jml-notes.md) — versão do OpenJML, comandos, restrições encontradas e o que não é provado.
 - [`docs/frontend/VALIDACAO.md`](docs/frontend/VALIDACAO.md) — fluxos do frontend original validados contra a API Java (roteiro Playwright e capturas).
 - [`docs/entrega/`](docs/entrega/) — pacote de entrega: descrição do problema, diagramas, trechos anotados, estratégia de verificação e roteiro da demo, métricas.
 
 ## Equipe
-André Barbosa e Fernando.
+André de Oliveira Barbosa e Fernando Simonetti Meira Pires de Araújo.

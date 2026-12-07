@@ -13,14 +13,9 @@ skinparam class {
 }
 hide empty members
 
+
 package "domain" {
   class AccessPolicy {
-    + {static} requireAuthenticated(Role) : void
-    + {static} requireStaff(Role) : void
-    + {static} requireAdmin(Role) : void
-    + {static} requireOwnerOrStaff(Role, int, int) : void
-    + {static} requireSelfBooking(Role, int, int) : void
-    + {static} requireAdminToTouchAdminFlag(Role, boolean) : void
   }
   class Appointment {
     - id : int
@@ -31,51 +26,17 @@ package "domain" {
     - end : LocalDateTime
     - notes : String
     - items : AppointmentItem[]
-    - size : int
-    --
-    + <<create>> Appointment(int, int, LocalDateTime)
-    + clientId() : int
-    + barberId() : int
-    + start() : LocalDateTime
-    + status() : AppointmentStatus
-    + end() : LocalDateTime
-    + notes() : String
-    + setEnd(LocalDateTime) : void
-    + setNotes(String) : void
-    + itemCount() : int
-    + hasService(int) : boolean
-    + totalCents() : long
-    + total() : Money
-    + totalDurationMinutes() : int
-    + effectiveMinutes() : int
-    + effectiveInterval() : DateTimeInterval
-    + addItem(int, Money, int) : void
-    + removeItem(int) : void
-    + changeStatus(AppointmentStatus) : boolean
-    + items() : List<AppointmentItem>
-    + id() : int
-    + assignId(int) : void
-    + {static} restore(int, int, int, LocalDateTime, AppointmentStatus, List<AppointmentItem>) : Appointment
   }
   class AppointmentItem {
     - serviceId : int
     - chargedCents : long
     - durationMinutes : int
-    --
-    + <<create>> AppointmentItem(int, Money, int)
-    + serviceId() : int
-    + chargedCents() : long
-    + charged() : Money
-    + durationMinutes() : int
   }
   enum AppointmentStatus {
     AGENDADO
     EM_EXECUCAO
     CONCLUIDO
     CANCELADO
-    + canTransitionTo(AppointmentStatus) : boolean
-    + isTerminal() : boolean
-    + isOpen() : boolean
   }
   class Availability {
     - id : int
@@ -84,70 +45,25 @@ package "domain" {
     - startSecond : int
     - endSecond : int
     - active : boolean
-    --
-    + <<create>> Availability(int, DayOfWeekPt, int, int, boolean)
-    + {static} of(int, DayOfWeekPt, LocalTime, LocalTime, boolean) : Availability
-    + barberId() : int
-    + day() : DayOfWeekPt
-    + startSecond() : int
-    + endSecond() : int
-    + active() : boolean
-    + start() : LocalTime
-    + end() : LocalTime
-    + containsSecond(int) : boolean
-    + coversAt(DayOfWeekPt, int) : boolean
-    + overlaps(Availability) : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class AvailabilityPolicy {
-    + {static} coversAt(Availability[], DayOfWeekPt, int) : boolean
-    + {static} covers(Availability[], LocalDateTime) : boolean
-    + {static} coversRange(Availability[], DayOfWeekPt, int, int) : boolean
-    + {static} coversWhole(Availability[], DateTimeInterval) : boolean
-    + {static} overlapsAny(Availability, Availability[]) : boolean
-    + {static} conflicts(DateTimeInterval, Appointment[]) : boolean
-    + {static} occupiedSlotStarts(Appointment[], LocalDateTime, LocalDateTime) : List<LocalDateTime>
   }
   class Barber {
     - personId : int
     - nickname : String
     - commission : Percentage
-    --
-    + <<create>> Barber(int, String, Percentage)
-    + id() : int
-    + nickname() : String
-    + commission() : Percentage
   }
   class Cashier {
     - personId : int
-    --
-    + <<create>> Cashier(int)
-    + id() : int
   }
   class Customer {
     - personId : int
     - preferences : String
     - notes : String
-    --
-    + <<create>> Customer(int, String, String)
-    + id() : int
-    + preferences() : String
-    + notes() : String
   }
   class DateTimeInterval {
     - start : LocalDateTime
     - end : LocalDateTime
-    - startSecond : long
-    - endSecond : long
-    --
-    + <<create>> DateTimeInterval(LocalDateTime, LocalDateTime)
-    + {static} epochSecond(LocalDateTime) : long
-    + {static} ofMinutes(LocalDateTime, int) : DateTimeInterval
-    + start() : LocalDateTime
-    + end() : LocalDateTime
-    + overlaps(DateTimeInterval) : boolean
-    + contains(LocalDateTime) : boolean
   }
   enum DayOfWeekPt {
     SEGUNDA
@@ -158,15 +74,8 @@ package "domain" {
     SABADO
     DOMINGO
     - javaDay : DayOfWeek
-    --
-    + toJava() : DayOfWeek
-    + {static} from(DayOfWeek) : DayOfWeekPt
   }
   class LoyaltyCalculator {
-    + {static} activeRuleForService(LoyaltyRule[], int) : int
-    + {static} activeRuleForProduct(LoyaltyRule[], int) : int
-    + {static} appointmentPoints(LoyaltyRule[], int[]) : long
-    + {static} salePoints(LoyaltyRule[], int[], int[]) : long
   }
   class LoyaltyRule {
     - id : int
@@ -175,33 +84,9 @@ package "domain" {
     - pointsEarned : int
     - pointsToRedeem : int
     - active : boolean
-    --
-    + <<create>> LoyaltyRule(int, int, int, int, boolean)
-    + {static} forService(int, int, int, boolean) : LoyaltyRule
-    + {static} forProduct(int, int, int, boolean) : LoyaltyRule
-    + serviceId() : int
-    + productId() : int
-    + isForService() : boolean
-    + pointsEarned() : int
-    + pointsToRedeem() : int
-    + active() : boolean
-    + isRedeemable() : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class Money {
     - cents : long
-    --
-    + {static} ofCents(long) : Money
-    + {static} zero() : Money
-    + cents() : long
-    + isZero() : boolean
-    + plus(Money) : Money
-    + minus(Money) : Money
-    + times(int) : Money
-    + compareTo(Money) : int
-    + isGreaterThan(Money) : boolean
-    + toPlainString() : String
   }
   enum MovementType {
     ACUMULA
@@ -214,10 +99,6 @@ package "domain" {
   }
   class Percentage {
     - hundredths : long
-    --
-    + {static} ofHundredths(long) : Percentage
-    + hundredths() : long
-    + toPythonFloatString() : String
   }
   class Person {
     - id : int
@@ -226,33 +107,13 @@ package "domain" {
     - email : String
     - birthDate : LocalDate
     - admin : boolean
-    --
-    + <<create>> Person(String, String, String, LocalDate, boolean)
-    + name() : String
-    + cpf() : String
-    + email() : String
-    + birthDate() : LocalDate
-    + admin() : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class Phone {
     - personId : int
     - number : String
-    --
-    + <<create>> Phone(int, String)
-    + personId() : int
-    + number() : String
   }
   class PointsLedger {
     - balance : long
-    --
-    + <<create>> PointsLedger()
-    + {static} of(PointsMovement[]) : PointsLedger
-    + balance() : long
-    + canRedeem(long) : boolean
-    + accrue(long) : void
-    + redeem(long) : void
   }
   class PointsMovement {
     - id : int
@@ -263,77 +124,28 @@ package "domain" {
     - points : int
     - type : MovementType
     - dateTime : LocalDateTime
-    --
-    + <<create>> PointsMovement(int, int, int, int, int, MovementType, LocalDateTime)
-    + {static} forSale(int, int, int, int, MovementType, LocalDateTime) : PointsMovement
-    + {static} forAppointment(int, int, int, int, MovementType, LocalDateTime) : PointsMovement
-    + clientId() : int
-    + saleId() : int
-    + appointmentId() : int
-    + ruleId() : int
-    + points() : int
-    + type() : MovementType
-    + dateTime() : LocalDateTime
-    + id() : int
-    + assignId(int) : void
   }
   class PriceEntry {
     - id : int
     - startDate : LocalDate
-    - startDay : long
     - endDate : LocalDate
-    - hasEnd : boolean
-    - endDay : long
     - active : boolean
-    --
-    + startDate() : LocalDate
-    + startDay() : long
-    + endDate() : LocalDate
-    + endDay() : long
-    + active() : boolean
-    + isCurrent() : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class PriceHistory<E extends PriceEntry> {
     - entries : PriceEntry[]
-    - size : int
-    --
-    + <<create>> PriceHistory()
-    + {static} of(List<E>) : PriceHistory<E>
-    + size() : int
-    + currentEntry() : PriceEntry
-    + current() : E
-    + changePrice(E) : void
-    + entries() : List<E>
   }
   class Product {
     - id : int
     - name : String
     - category : String
     - active : boolean
-    --
-    + <<create>> Product(String, String, boolean)
-    + name() : String
-    + category() : String
-    + active() : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class ProductPriceEntry {
     - salePrice : Money
     - costPrice : Money
     - points : int
-    --
-    + <<create>> ProductPriceEntry(LocalDate, LocalDate, boolean, Money, Money, int)
-    + {static} opening(LocalDate, Money, Money, int) : ProductPriceEntry
-    + salePrice() : Money
-    + costPrice() : Money
-    + points() : int
   }
   class ResponseMasking {
-    + {static} adminOnly(Role, T) : T
-    + {static} personVisibility(Role, boolean) : PersonVisibility
   }
   enum Role {
     ANONYMOUS
@@ -342,13 +154,8 @@ package "domain" {
     ADMIN
     - level : int
     - claim : String
-    --
-    + claim() : String
-    + atLeast(Role) : boolean
-    + isAuthenticated() : boolean
   }
   class RoleResolver {
-    + {static} resolve(boolean, boolean, boolean, boolean) : Role
   }
   class Sale {
     - id : int
@@ -359,82 +166,32 @@ package "domain" {
     - discountCents : long
     - status : SaleStatus
     - items : SaleItem[]
-    - size : int
-    --
-    + <<create>> Sale(int, int, LocalDateTime, PaymentMethod, Money)
-    + clientId() : int
-    + cashierId() : int
-    + dateTime() : LocalDateTime
-    + paymentMethod() : PaymentMethod
-    + discount() : Money
-    + status() : SaleStatus
-    + itemCount() : int
-    + hasProduct(int) : boolean
-    + grossCents() : long
-    + total() : Money
-    + addItem(int, int, Money) : void
-    + removeItem(int) : void
-    + changeStatus(SaleStatus) : void
-    + {static} restore(int, int, int, LocalDateTime, PaymentMethod, Money, SaleStatus, List<SaleItem>) : Sale
-    + items() : List<SaleItem>
-    + id() : int
-    + assignId(int) : void
   }
   class SaleItem {
     - productId : int
     - quantity : int
     - unitCents : long
     - subtotalCents : long
-    --
-    + <<create>> SaleItem(int, int, Money)
-    + productId() : int
-    + quantity() : int
-    + unitPrice() : Money
-    + subtotalCents() : long
-    + subtotal() : Money
   }
   enum SaleStatus {
     ABERTA
     PAGA
     CANCELADA
     ESTORNADA
-    + canTransitionTo(SaleStatus) : boolean
-    + isTerminal() : boolean
-    + isOpen() : boolean
   }
   class ServiceOffering {
     - id : int
     - name : String
     - active : boolean
-    --
-    + <<create>> ServiceOffering(String, boolean)
-    + name() : String
-    + active() : boolean
-    + id() : int
-    + assignId(int) : void
   }
   class ServicePriceEntry {
     - price : Money
     - durationMinutes : int
     - points : int
-    --
-    + <<create>> ServicePriceEntry(LocalDate, LocalDate, boolean, Money, int, int)
-    + {static} opening(LocalDate, Money, int, int) : ServicePriceEntry
-    + price() : Money
-    + durationMinutes() : int
-    + points() : int
   }
   class TimeRange {
     - start : LocalTime
     - end : LocalTime
-    - startSecond : int
-    - endSecond : int
-    --
-    + <<create>> TimeRange(LocalTime, LocalTime)
-    + start() : LocalTime
-    + end() : LocalTime
-    + overlaps(TimeRange) : boolean
-    + contains(LocalTime) : boolean
   }
 }
 package "exceções (HTTP)" {
@@ -453,15 +210,32 @@ package "exceções (HTTP)" {
 }
 Appointment --> AppointmentStatus
 Appointment "1" *-- "*" AppointmentItem
+Appointment ..> Customer : clientId
+Appointment ..> Barber : barberId
+AppointmentItem ..> ServiceOffering : serviceId
 Availability --> DayOfWeekPt
+Availability ..> Barber : barberId
 Barber --> Percentage
+Barber ..> Person : personId
+Cashier ..> Person : personId
+Customer ..> Person : personId
+LoyaltyRule ..> ServiceOffering : serviceId
+LoyaltyRule ..> Product : productId
+Phone ..> Person : personId
 PointsMovement --> MovementType
+PointsMovement ..> Customer : clientId
+PointsMovement ..> Sale : saleId
+PointsMovement ..> Appointment : appointmentId
+PointsMovement ..> LoyaltyRule : ruleId
 PriceHistory "1" *-- "*" PriceEntry
 ProductPriceEntry --|> PriceEntry
 ProductPriceEntry --> Money
 Sale --> PaymentMethod
 Sale --> SaleStatus
 Sale "1" *-- "*" SaleItem
+Sale ..> Customer : clientId
+Sale ..> Cashier : cashierId
+SaleItem ..> Product : productId
 ServicePriceEntry --|> PriceEntry
 ServicePriceEntry --> Money
 BusinessRuleException --|> DomainException
@@ -509,120 +283,55 @@ skinparam class {
 }
 hide empty members
 
+
 package "repository" {
   interface AppointmentRepository {
-    + findById(int) : Appointment
-    + exists(int) : boolean
-    + findAll() : List<Appointment>
-    + findByClient(int) : List<Appointment>
-    + findActiveByBarberBetween(int, LocalDateTime, LocalDateTime) : List<Appointment>
-    + save(Appointment) : void
-    + update(Appointment) : void
-    + delete(int) : void
-    + existsByClient(int) : boolean
-    + existsByBarber(int) : boolean
-    + existsByService(int) : boolean
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface AvailabilityRepository {
-    + findById(int) : Availability
-    + exists(int) : boolean
-    + findByBarber(int) : List<Availability>
-    + save(Availability) : void
-    + update(Availability) : void
-    + delete(int) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface BarberRepository {
-    + findById(int) : Barber
-    + exists(int) : boolean
-    + findAll() : List<Barber>
-    + save(Barber) : void
-    + update(Barber) : void
-    + delete(int) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface CashierRepository {
-    + findById(int) : Cashier
-    + exists(int) : boolean
-    + findAll() : List<Cashier>
-    + save(Cashier) : void
-    + delete(int) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface CustomerRepository {
-    + findById(int) : Customer
-    + exists(int) : boolean
-    + findAll() : List<Customer>
-    + save(Customer) : void
-    + update(Customer) : void
-    + delete(int) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface LoyaltyRuleRepository {
-    + findById(int) : LoyaltyRule
-    + exists(int) : boolean
-    + findAll() : List<LoyaltyRule>
-    + activeRules() : LoyaltyRule[]
-    + existsByService(int) : boolean
-    + existsByProduct(int) : boolean
-    + save(LoyaltyRule) : void
-    + update(LoyaltyRule) : void
-    + delete(int) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface PersonRepository {
-    + findById(int) : Person
-    + exists(int) : boolean
-    + findAll() : List<Person>
-    + findByCpf(String) : Person
-    + findByEmail(String) : Person
-    + save(Person) : void
-    + update(Person) : void
-    + delete(int) : void
-    + passwordHash(int) : String
-    + setPasswordHash(int, String) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface PhoneRepository {
-    + find(int, String) : Phone
-    + exists(int, String) : boolean
-    + findByPerson(int) : List<Phone>
-    + save(Phone) : void
-    + changeNumber(int, String, String) : void
-    + delete(int, String) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface PointsMovementRepository {
-    + findByClient(int) : List<PointsMovement>
-    + save(PointsMovement) : void
-    + existsByClient(int) : boolean
-    + existsBySale(int) : boolean
-    + existsByAppointment(int) : boolean
-    + existsByRule(int) : boolean
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface ProductRepository {
-    + findById(int) : Product
-    + exists(int) : boolean
-    + findAll() : List<Product>
-    + save(Product) : void
-    + update(Product) : void
-    + delete(int) : void
-    + priceHistory(int) : PriceHistory<ProductPriceEntry>
-    + savePriceHistory(int, PriceHistory<ProductPriceEntry>) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface SaleRepository {
-    + findById(int) : Sale
-    + exists(int) : boolean
-    + findAll() : List<Sale>
-    + save(Sale) : void
-    + update(Sale) : void
-    + delete(int) : void
-    + existsByClient(int) : boolean
-    + existsByCashier(int) : boolean
-    + existsByProduct(int) : boolean
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
   interface ServiceOfferingRepository {
-    + findById(int) : ServiceOffering
-    + exists(int) : boolean
-    + findAll() : List<ServiceOffering>
-    + save(ServiceOffering) : void
-    + update(ServiceOffering) : void
-    + delete(int) : void
-    + priceHistory(int) : PriceHistory<ServicePriceEntry>
-    + savePriceHistory(int, PriceHistory<ServicePriceEntry>) : void
+    - contents : <<model>> datagroup
+    - count : <<model>> int
   }
 }
 package "domain" {
@@ -689,117 +398,112 @@ skinparam class {
 }
 hide empty members
 
+
 package "service" {
   class AppointmentService {
-    + list() : List<Appointment>
-    + listByClient(int) : List<Appointment>
-    + get(int) : Appointment
-    + items(int) : List<AppointmentItem>
-    + create(int, int, LocalDateTime, LocalDateTime, String) : Appointment
-    + update(int, AppointmentUpdate) : Appointment
-    + changeStatus(int, AppointmentStatus) : Appointment
-    + addService(int, int) : Appointment
-    + removeService(int, int) : Appointment
-    + delete(int) : void
+    - tx : TransactionRunner
+    - appointments : AppointmentRepository
+    - customers : CustomerRepository
+    - barbers : BarberRepository
+    - availabilities : AvailabilityRepository
+    - services : ServiceOfferingRepository
+    - rules : LoyaltyRuleRepository
+    - movements : PointsMovementRepository
+    - clock : Clock
   }
   class AuthService {
-    + login(String, String) : AuthenticatedUser
-    + registerClient(PersonData, String, String, String) : AuthenticatedUser
-    + currentUser(int) : AuthenticatedUser
-    + roleOf(int) : Role
+    - tx : TransactionRunner
+    - people : PersonRepository
+    - customers : CustomerRepository
+    - barbers : BarberRepository
+    - cashiers : CashierRepository
+    - hasher : PasswordHasher
   }
   class AvailabilityService {
-    + get(int) : Availability
-    + listByBarber(int) : List<Availability>
-    + create(int, DayOfWeekPt, LocalTime, LocalTime, boolean) : Availability
-    + update(int, AvailabilityUpdate) : Availability
-    + delete(int) : void
-    + busySlots(int, LocalDateTime, LocalDateTime) : List<LocalDateTime>
+    - tx : TransactionRunner
+    - availabilities : AvailabilityRepository
+    - barbers : BarberRepository
+    - appointments : AppointmentRepository
   }
   class BarberService {
-    + list() : List<Barber>
-    + get(int) : Barber
-    + create(int, String, Percentage) : Barber
-    + createComplete(PersonData, String, Percentage) : BarberView
-    + update(int, BarberUpdate) : Barber
-    + updateComplete(int, PersonUpdate, BarberUpdate) : BarberView
-    + delete(int) : void
+    - tx : TransactionRunner
+    - barbers : BarberRepository
+    - people : PersonRepository
+    - availabilities : AvailabilityRepository
+    - appointments : AppointmentRepository
   }
   class CashierService {
-    + list() : List<Cashier>
-    + get(int) : Cashier
-    + create(int) : Cashier
-    + delete(int) : void
+    - tx : TransactionRunner
+    - cashiers : CashierRepository
+    - people : PersonRepository
+    - sales : SaleRepository
   }
   class CustomerService {
-    + list() : List<CustomerView>
-    + get(int) : CustomerView
-    + create(int, String, String) : Customer
-    + createComplete(PersonData, String, String, Role) : CustomerPersonView
-    + delete(int) : void
+    - tx : TransactionRunner
+    - customers : CustomerRepository
+    - people : PersonRepository
+    - appointments : AppointmentRepository
+    - sales : SaleRepository
+    - points : PointsMovementRepository
   }
   class LoyaltyRuleService {
-    + list() : List<LoyaltyRule>
-    + get(int) : LoyaltyRule
-    + create(Integer, Integer, int, int, boolean) : LoyaltyRule
-    + update(int, LoyaltyRuleUpdate) : LoyaltyRule
-    + delete(int) : void
+    - tx : TransactionRunner
+    - rules : LoyaltyRuleRepository
+    - services : ServiceOfferingRepository
+    - products : ProductRepository
+    - movements : PointsMovementRepository
   }
   interface PasswordHasher {
-    + hash(String) : String
-    + verify(String, String) : boolean
   }
   class PersonService {
-    + list(Role) : List<Person>
-    + get(int, Role) : Person
-    + create(PersonData, Role) : Person
-    + update(int, PersonUpdate, Role) : Person
-    + delete(int) : void
+    - tx : TransactionRunner
+    - people : PersonRepository
+    - phones : PhoneRepository
+    - customers : CustomerRepository
+    - barbers : BarberRepository
+    - cashiers : CashierRepository
   }
   class PhoneService {
-    + listByPerson(int) : List<Phone>
-    + get(int, String) : Phone
-    + create(int, String) : Phone
-    + update(int, String, String) : Phone
-    + delete(int, String) : void
+    - tx : TransactionRunner
+    - phones : PhoneRepository
+    - people : PersonRepository
   }
   class PointsService {
-    + balance(int) : long
-    + statement(int) : List<PointsStatementEntry>
-    + redeem(int, int, Integer, Integer) : PointsMovement
+    - tx : TransactionRunner
+    - customers : CustomerRepository
+    - movements : PointsMovementRepository
+    - rules : LoyaltyRuleRepository
+    - sales : SaleRepository
+    - appointments : AppointmentRepository
+    - clock : Clock
   }
   class ProductService {
-    + list() : List<ProductView>
-    + get(int) : ProductView
-    + history(int) : List<ProductPriceEntry>
-    + create(String, String, boolean, Money, Money, int) : ProductView
-    + update(int, ProductUpdate) : ProductView
-    + delete(int) : void
+    - tx : TransactionRunner
+    - products : ProductRepository
+    - sales : SaleRepository
+    - rules : LoyaltyRuleRepository
+    - clock : Clock
   }
   class SaleService {
-    + list() : List<Sale>
-    + get(int) : Sale
-    + items(int) : List<SaleItem>
-    + create(int, int, LocalDateTime, PaymentMethod, Money) : Sale
-    + addItem(int, int, int) : Sale
-    + removeItem(int, int) : Sale
-    + changeStatus(int, SaleStatus) : Sale
-    + delete(int) : void
+    - tx : TransactionRunner
+    - sales : SaleRepository
+    - customers : CustomerRepository
+    - cashiers : CashierRepository
+    - products : ProductRepository
+    - rules : LoyaltyRuleRepository
+    - movements : PointsMovementRepository
+    - clock : Clock
   }
   class ServiceOfferingService {
-    + list() : List<ServiceOfferingView>
-    + get(int) : ServiceOfferingView
-    + history(int) : List<ServicePriceEntry>
-    + create(String, boolean, Money, int, int) : ServiceOfferingView
-    + update(int, ServiceOfferingUpdate) : ServiceOfferingView
-    + delete(int) : void
+    - tx : TransactionRunner
+    - services : ServiceOfferingRepository
+    - appointments : AppointmentRepository
+    - rules : LoyaltyRuleRepository
+    - clock : Clock
   }
   interface TransactionRunner {
-    + inTransaction(TransactionalWork<T>) : <T> T
-    + isInTransaction() : boolean
   }
   interface TransactionalWork<T> {
-    + run() : T
   }
 }
 package "comandos e visões (records)" {
@@ -834,23 +538,20 @@ package "comandos e visões (records)" {
   class ServiceOfferingView <<record>> {
   }
 }
-note as Dependencias
-  <b>Repositórios usados (injetados pelo construtor)</b>
-  AppointmentService: Appointment, Customer, Barber, Availability, ServiceOffering, LoyaltyRule, PointsMovement
-  AuthService: Person, Customer, Barber, Cashier
-  AvailabilityService: Availability, Barber, Appointment
-  BarberService: Barber, Person, Availability, Appointment
-  CashierService: Cashier, Person, Sale
-  CustomerService: Customer, Person, Appointment, Sale, PointsMovement
-  LoyaltyRuleService: LoyaltyRule, ServiceOffering, Product, PointsMovement
-  PersonService: Person, Phone, Customer, Barber, Cashier
-  PhoneService: Phone, Person
-  PointsService: Customer, PointsMovement, LoyaltyRule, Sale, Appointment
-  ProductService: Product, Sale, LoyaltyRule
-  SaleService: Sale, Customer, Cashier, Product, LoyaltyRule, PointsMovement
-  ServiceOfferingService: ServiceOffering, Appointment, LoyaltyRule
-  Todos recebem um TransactionRunner: cada operação roda em uma transação.
-end note
+AppointmentService --> TransactionRunner
+AuthService --> TransactionRunner
+AuthService --> PasswordHasher
+AvailabilityService --> TransactionRunner
+BarberService --> TransactionRunner
+CashierService --> TransactionRunner
+CustomerService --> TransactionRunner
+LoyaltyRuleService --> TransactionRunner
+PersonService --> TransactionRunner
+PhoneService --> TransactionRunner
+PointsService --> TransactionRunner
+ProductService --> TransactionRunner
+SaleService --> TransactionRunner
+ServiceOfferingService --> TransactionRunner
 AppointmentService -[hidden]down- CustomerService
 AuthService -[hidden]down- LoyaltyRuleService
 AvailabilityService -[hidden]down- PasswordHasher

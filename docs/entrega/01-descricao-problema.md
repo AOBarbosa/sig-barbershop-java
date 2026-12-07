@@ -80,10 +80,21 @@ domain      regras de negócio puras, sem E/S: o alvo principal da verificação
 - `service` depende só de `domain` e das **interfaces** de `repository`. Cada operação roda numa transação, e qualquer exceção desfaz tudo.
 - A seleção da implementação dos repositórios (`REPOSITORY=memory|mysql`) e a montagem dos objetos ficam no `app` (`AppFactory`, issue #34), por construtores, sem injeção de dependência por reflexão. Com `REPOSITORY=memory`, os dados de exemplo vêm do `SeedLoader`, que reproduz o `db/seed.sql`.
 
-Os diagramas de classes estão no item 2:
+Os diagramas de classes estão no item 2. Eles mostram os **atributos principais**, sem os métodos e sem os campos que só existem para a prova (o tamanho lógico dos arrays e as cópias numéricas de datas e horas):
 
-- `02-diagrama-classes.puml`: domínio, interfaces de repositório e serviços (PNGs em `img/02-dominio.png`, `img/02-repositorios.png` e `img/02-servicos.png`);
-- `02-diagrama-classes-nucleo.puml`: versão simplificada do núcleo verificado, com as invariantes de negócio, para a apresentação (`img/02-nucleo-verificado.png`).
+- `02-diagrama-classes.puml`: domínio (com as referências por id entre as entidades, tracejadas), interfaces de repositório e serviços (PNGs em `img/02-dominio.png`, `img/02-repositorios.png` e `img/02-servicos.png`);
+- `02-diagrama-classes-nucleo.puml`: duas vistas para a apresentação: o **modelo do domínio**, com as entidades, seus atributos principais e como se relacionam (`img/02-modelo-dominio.png`), e o **núcleo verificado**, com as invariantes de negócio (`img/02-nucleo-verificado.png`).
+
+**Relação com o diagrama ER do projeto original.** O projeto de Banco de Dados tinha um diagrama ER/EER conceitual, não um diagrama de classes. O modelo do domínio acima cobre as mesmas entidades, mas segue o que foi de fato implementado, que já diferia do ER:
+
+| No ER original | No sistema implementado (Python e Java) |
+|---|---|
+| `Agendamento` separado de `Atendimento` | Uma entidade só (`ATENDIMENTO`, `Appointment`) |
+| `Estoque` | Não implementado (não existe no schema) |
+| `Administrador` como subtipo, especialização disjunta | Campo `admin` da pessoa; papéis sobrepostos (um admin pode ser caixa) |
+| Preço, duração e pontos direto em `Serviço`/`Produto` | Histórico com vigência (`PriceHistory`) |
+| `Fidelidade` com benefício e pontos necessários | Regra XOR serviço/produto com pontos ganhos e custo de resgate (`LoyaltyRule`) |
+| `telefone` como atributo | Entidade própria (`Phone`) |
 
 Eles são **gerados a partir do código atual** por `python3 scripts/class-diagram.py --png` (requer `plantuml` e Graphviz). Basta rodar de novo depois de mudar o código.
 

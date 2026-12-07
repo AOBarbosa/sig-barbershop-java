@@ -1,4 +1,157 @@
 ' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.
+' Dois diagramas para slide: o modelo do domínio e o núcleo verificado com as invariantes.
+
+@startuml 02-modelo-dominio
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #555555
+}
+hide empty members
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 15
+skinparam ranksep 170
+scale 2
+
+  class Person {
+    - id : int
+    - name : String
+    - cpf : String
+    - email : String
+    - birthDate : LocalDate
+    - admin : boolean
+  }
+  class Customer {
+    - personId : int
+    - preferences : String
+    - notes : String
+  }
+  class Barber {
+    - personId : int
+    - nickname : String
+    - commission : Percentage
+  }
+  class Cashier {
+    - personId : int
+  }
+  class Phone {
+    - personId : int
+    - number : String
+  }
+  class Availability {
+    - id : int
+    - barberId : int
+    - day : DayOfWeekPt
+    - startSecond : int
+    - endSecond : int
+    - active : boolean
+  }
+  class ServiceOffering {
+    - id : int
+    - name : String
+    - active : boolean
+  }
+  class Product {
+    - id : int
+    - name : String
+    - category : String
+    - active : boolean
+  }
+  class PriceHistory<E extends PriceEntry> {
+    - entries : PriceEntry[]
+  }
+  class PriceEntry {
+    - id : int
+    - startDate : LocalDate
+    - endDate : LocalDate
+    - active : boolean
+  }
+  class ServicePriceEntry {
+    - price : Money
+    - durationMinutes : int
+    - points : int
+  }
+  class ProductPriceEntry {
+    - salePrice : Money
+    - costPrice : Money
+    - points : int
+  }
+  class Appointment {
+    - id : int
+    - clientId : int
+    - barberId : int
+    - start : LocalDateTime
+    - status : AppointmentStatus
+    - end : LocalDateTime
+    - notes : String
+    - items : AppointmentItem[]
+  }
+  class AppointmentItem {
+    - serviceId : int
+    - chargedCents : long
+    - durationMinutes : int
+  }
+  class Sale {
+    - id : int
+    - clientId : int
+    - cashierId : int
+    - dateTime : LocalDateTime
+    - paymentMethod : PaymentMethod
+    - discountCents : long
+    - status : SaleStatus
+    - items : SaleItem[]
+  }
+  class SaleItem {
+    - productId : int
+    - quantity : int
+    - unitCents : long
+    - subtotalCents : long
+  }
+  class LoyaltyRule {
+    - id : int
+    - serviceId : int
+    - productId : int
+    - pointsEarned : int
+    - pointsToRedeem : int
+    - active : boolean
+  }
+  class PointsMovement {
+    - id : int
+    - clientId : int
+    - saleId : int
+    - appointmentId : int
+    - ruleId : int
+    - points : int
+    - type : MovementType
+    - dateTime : LocalDateTime
+  }
+Customer ..> Person : personId
+Barber ..> Person : personId
+Cashier ..> Person : personId
+Phone ..> Person : personId
+Availability ..> Barber : barberId
+PriceHistory "1" *-- "*" PriceEntry
+ServicePriceEntry --|> PriceEntry
+ProductPriceEntry --|> PriceEntry
+Appointment "1" *-- "*" AppointmentItem
+Appointment ..> Customer : clientId
+Appointment ..> Barber : barberId
+AppointmentItem ..> ServiceOffering : serviceId
+Sale "1" *-- "*" SaleItem
+Sale ..> Customer : clientId
+Sale ..> Cashier : cashierId
+SaleItem ..> Product : productId
+LoyaltyRule ..> ServiceOffering : serviceId
+LoyaltyRule ..> Product : productId
+PointsMovement ..> Customer : clientId
+PointsMovement ..> Sale : saleId
+PointsMovement ..> Appointment : appointmentId
+PointsMovement ..> LoyaltyRule : ruleId
+@enduml
 
 @startuml 02-nucleo-verificado
 title Núcleo verificado com OpenJML (ESC) — classes e invariantes de negócio
@@ -11,6 +164,7 @@ skinparam class {
   BorderColor #555555
 }
 hide empty members
+
 
 package "domain (núcleo verificado)" {
   class Money {

@@ -35,7 +35,7 @@ Roteiro para a entrega em sala (07 ou 09/12), na ordem que o professor pede: **d
 | Slide | Tempo | O que dizer |
 |---|---:|---|
 | 3. Camadas | 0:50 | Quatro camadas; a verificação muda em cada uma. O **domínio** não faz entrada e saída, não usa lambdas e guarda o estado em primitivos e arrays: é o que o provador entende, e é provado inteiro pelo ESC. A regra prática: toda decisão de negócio de um serviço é delegada a um método do domínio. |
-| 4. Modelo do domínio | 0:50 | As entidades e como se relacionam. Cliente, barbeiro e caixa são papéis de uma pessoa; o atendimento liga cliente e barbeiro e tem itens; a venda liga cliente e caixa e tem itens; cada movimentação de pontos tem exatamente uma origem. Setas tracejadas: referências por id. |
+| 4. Modelo do domínio | 0:50 | O diagrama de classes do domínio: as entidades com seus atributos principais e como se relacionam. Cliente, barbeiro e caixa são papéis de uma pessoa; o atendimento liga cliente e barbeiro e tem itens; a venda liga cliente e caixa e tem itens; cada movimentação de pontos tem exatamente uma origem. Setas tracejadas: referências por id. |
 | 5. Núcleo verificado | 0:50 | As mesmas classes, agora com as **invariantes** tiradas direto do código. Mostrar três: `Money` limitado a DECIMAL(10,2); `PriceHistory` com no máximo uma entrada vigente (um ∀ sobre pares); `PointsLedger` com saldo nunca negativo. Os diagramas são gerados do código por script, então não desatualizam. |
 
 **Transição (troca para Fernando):** "Agora o código: como essas regras estão escritas em JML."

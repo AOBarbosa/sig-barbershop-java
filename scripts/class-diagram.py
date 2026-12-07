@@ -8,12 +8,14 @@ Uso, a partir da raiz do repositório:
 
 Lê os fontes de domain/, repository/ e service/ com expressões regulares (o código segue as
 diretrizes do projeto: uma classe pública por arquivo, membros indentados com 4 espaços). Extrai
-declarações, campos de instância, métodos públicos, constantes de enum, componentes de record e as
-invariantes JML (``//@ public invariant``). Só a biblioteca padrão do Python 3 é usada.
+declarações, campos de instância, constantes de enum, componentes de record, atributos de modelo
+das interfaces (``//@ public model instance``) e as invariantes JML (``//@ public invariant``).
+Os diagramas mostram só os atributos principais, sem métodos (veja ``main_fields``). Só a
+biblioteca padrão do Python 3 é usada.
 
 Saídas:
   docs/entrega/02-diagrama-classes.puml        três diagramas: domínio, repositórios, serviços
-  docs/entrega/02-diagrama-classes-nucleo.puml núcleo verificado, com as invariantes (slide)
+  docs/entrega/02-diagrama-classes-nucleo.puml para slide: modelo do domínio e núcleo verificado
 """
 
 from __future__ import annotations
@@ -64,7 +66,7 @@ ID_REFS = {
 }
 # Invariantes de representação omitidas no slide (continuam no código e no diagrama completo).
 TECHNICAL = re.compile(r"^id >= 0$|\\typeof|\] != null\)$|items\.length|entries\.length")
-# Modelo do domínio para slide: as entidades e como se relacionam (sem membros).
+# Modelo do domínio para slide: as entidades, seus atributos principais e como se relacionam.
 MODEL = [
     "Person", "Customer", "Barber", "Cashier", "Phone", "Availability",
     "ServiceOffering", "Product", "PriceHistory", "PriceEntry", "ServicePriceEntry", "ProductPriceEntry",
@@ -185,6 +187,9 @@ def parse(path: Path, package: str) -> JavaType | None:
         else:
             t.methods.append(f"{static}{mname}({params}){(' : ' + ret) if ret else ''}")
     t.invariants = invariants(original)
+    if kind == "interface":
+        for typ, fname in re.findall(r"//@\s*public\s+model\s+instance\s+(\\?[\w<>]+)\s+(\w+)\s*;", original):
+            t.fields.append((fname, "<<model>> " + typ.lstrip("\\")))
     return t
 
 
@@ -215,10 +220,7 @@ def render_type(t: JavaType, with_members: bool = True, with_invariants: bool = 
     lines = [f"{abstract}{stereo} {t.name}{t.generics}{tag} {{"]
     if with_members:
         lines += [f"  {c}" for c in t.constants]
-        lines += [f"  - {n} : {ty}" if t.kind != "record" else f"  + {n} : {ty}" for n, ty in t.fields]
-        if t.fields and t.methods:
-            lines.append("  --")
-        lines += [f"  + {m}" for m in t.methods]
+        lines += [f"  - {n} : {ty}" if t.kind != "record" else f"  + {n} : {ty}" for n, ty in main_fields(t)]
     if with_invariants and t.invariants:
         shown = [i for i in t.invariants if not TECHNICAL.search(i)]
         if shown:
@@ -226,6 +228,24 @@ def render_type(t: JavaType, with_members: bool = True, with_invariants: bool = 
             lines += [f"  <size:11><i>inv: {readable(i)}</i></size>" for i in shown]
     lines.append("}")
     return lines
+
+
+def main_fields(t: JavaType) -> list[tuple[str, str]]:
+    """Os atributos principais: sem os campos que só existem para a prova (docs/jml-notes.md, R7).
+    Saem ``size`` (tamanho lógico dos arrays), as cópias numéricas de datas e horas (``startDay``
+    quando há ``startDate``, ``startSecond`` quando há ``start``) e ``hasEnd`` quando há ``endDate``."""
+    names = {n for n, _ in t.fields}
+    kept = []
+    for name, typ in t.fields:
+        if name == "size" and t.kind != "record":
+            continue
+        if name == "hasEnd" and "endDate" in names:
+            continue
+        base = re.sub(r"(Day|Second)$", "", name)
+        if base != name and (base in names or base + "Date" in names):
+            continue
+        kept.append((name, typ))
+    return kept
 
 
 def readable(invariant: str) -> str:
@@ -282,12 +302,14 @@ def diagram(name: str, title: str, packages: list[tuple[str, dict[str, JavaType]
             extra: list[str] | None = None, invariants: bool = False, members: bool = True,
             per_row: int = 0, by_id: bool = False, header_extra: str = "") -> str:
     visible = {n for _, ts, _ in packages for n in ts}
-    lines = [f"@startuml {name}", f"title {title}", HEADER, header_extra, ""]
+    lines = [f"@startuml {name}"] + ([f"title {title}"] if title else []) + [HEADER, header_extra, ""]
     for label, ts, show in packages:
-        lines.append(f'package "{label}" {{')
+        if label:
+            lines.append(f'package "{label}" {{')
         for t in ts.values():
             lines += ["  " + line for line in render_type(t, members and show, invariants)]
-        lines.append("}")
+        if label:
+            lines.append("}")
     all_types = {k: v for _, ts, _ in packages for k, v in ts.items()}
     lines += relations(all_types, visible, by_id)
     lines += extra or []
@@ -327,23 +349,10 @@ def main() -> None:
                    ("domain", {n: domain[n] for n in sorted({x.split(' ')[2] for x in repo_targets})}, False)],
                   extra=repo_targets, per_row=6)
 
-    # 3) Serviços: só os casos de uso (métodos públicos). As dependências (repositórios injetados
-    # pelo construtor) ficam numa nota, para o diagrama não virar um emaranhado de setas.
-    lean = {}
-    for name, t in svc.items():
-        methods = [m for m in t.methods if "<<create>>" not in m]
-        lean[name] = JavaType(t.package, t.kind, t.name, t.generics, t.extends, t.implements, [], methods)
-    deps = []
-    for t in svc.values():
-        used = [typ for _, typ in t.fields if typ.endswith("Repository")]
-        if used:
-            deps.append(f"{t.name}: " + ", ".join(u.replace("Repository", "") for u in used))
-    note = ["note as Dependencias", "  <b>Repositórios usados (injetados pelo construtor)</b>"]
-    note += [f"  {d}" for d in deps]
-    note += ["  Todos recebem um TransactionRunner: cada operação roda em uma transação.", "end note"]
+    # 3) Serviços: os atributos de cada serviço são os repositórios que ele usa (injetados pelo
+    # construtor), sem setas, para o diagrama não virar um emaranhado.
     ser = diagram("02-servicos", "SIG Barbershop — serviços (br.ufrn.sigbarbershop.service)",
-                  [("service", lean, True), ("comandos e visões (records)", commands, False)],
-                  extra=note, per_row=5)
+                  [("service", svc, True), ("comandos e visões (records)", commands, False)], per_row=5)
 
     full = OUT / "02-diagrama-classes.puml"
     full.write_text(
@@ -360,9 +369,10 @@ def main() -> None:
                      "Núcleo verificado com OpenJML (ESC) — classes e invariantes de negócio",
                      [("domain (núcleo verificado)", core, False)], extra=rows, invariants=True, members=False)
     model = {n: domain[n] for n in MODEL if n in domain}
-    modelo = diagram("02-modelo-dominio", "Modelo do domínio — entidades e referências por id",
-                     [("domain", model, False)], members=False, by_id=True,
-                     header_extra="skinparam linetype polyline\nskinparam nodesep 60\nskinparam ranksep 70\nscale 2")
+    # Sem título nem moldura: a vista vai num slide, que já tem o título.
+    modelo = diagram("02-modelo-dominio", "",
+                     [("", model, True)], by_id=True,
+                     header_extra="left to right direction\nskinparam linetype polyline\nskinparam nodesep 15\nskinparam ranksep 170\nscale 2")
     (OUT / "02-diagrama-classes-nucleo.puml").write_text(
         "' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.\n"
         "' Dois diagramas para slide: o modelo do domínio e o núcleo verificado com as invariantes.\n\n"

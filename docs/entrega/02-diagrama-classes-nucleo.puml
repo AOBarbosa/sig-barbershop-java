@@ -1,4 +1,83 @@
 ' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.
+' Dois diagramas para slide: o modelo do domínio e o núcleo verificado com as invariantes.
+
+@startuml 02-modelo-dominio
+title Modelo do domínio — entidades e referências por id
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #555555
+}
+hide empty members
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 70
+scale 2
+
+package "domain" {
+  class Person {
+  }
+  class Customer {
+  }
+  class Barber {
+  }
+  class Cashier {
+  }
+  class Phone {
+  }
+  class Availability {
+  }
+  class ServiceOffering {
+  }
+  class Product {
+  }
+  class PriceHistory<E extends PriceEntry> {
+  }
+  class PriceEntry {
+  }
+  class ServicePriceEntry {
+  }
+  class ProductPriceEntry {
+  }
+  class Appointment {
+  }
+  class AppointmentItem {
+  }
+  class Sale {
+  }
+  class SaleItem {
+  }
+  class LoyaltyRule {
+  }
+  class PointsMovement {
+  }
+}
+Customer ..> Person : personId
+Barber ..> Person : personId
+Cashier ..> Person : personId
+Phone ..> Person : personId
+Availability ..> Barber : barberId
+PriceHistory "1" *-- "*" PriceEntry
+ServicePriceEntry --|> PriceEntry
+ProductPriceEntry --|> PriceEntry
+Appointment "1" *-- "*" AppointmentItem
+Appointment ..> Customer : clientId
+Appointment ..> Barber : barberId
+AppointmentItem ..> ServiceOffering : serviceId
+Sale "1" *-- "*" SaleItem
+Sale ..> Customer : clientId
+Sale ..> Cashier : cashierId
+SaleItem ..> Product : productId
+LoyaltyRule ..> ServiceOffering : serviceId
+LoyaltyRule ..> Product : productId
+PointsMovement ..> Customer : clientId
+PointsMovement ..> Sale : saleId
+PointsMovement ..> Appointment : appointmentId
+PointsMovement ..> LoyaltyRule : ruleId
+@enduml
 
 @startuml 02-nucleo-verificado
 title Núcleo verificado com OpenJML (ESC) — classes e invariantes de negócio
@@ -11,6 +90,7 @@ skinparam class {
   BorderColor #555555
 }
 hide empty members
+
 
 package "domain (núcleo verificado)" {
   class Money {

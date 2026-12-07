@@ -13,6 +13,7 @@ skinparam class {
 }
 hide empty members
 
+
 package "domain" {
   class AccessPolicy {
     + {static} requireAuthenticated(Role) : void
@@ -453,15 +454,32 @@ package "exceções (HTTP)" {
 }
 Appointment --> AppointmentStatus
 Appointment "1" *-- "*" AppointmentItem
+Appointment ..> Customer : clientId
+Appointment ..> Barber : barberId
+AppointmentItem ..> ServiceOffering : serviceId
 Availability --> DayOfWeekPt
+Availability ..> Barber : barberId
 Barber --> Percentage
+Barber ..> Person : personId
+Cashier ..> Person : personId
+Customer ..> Person : personId
+LoyaltyRule ..> ServiceOffering : serviceId
+LoyaltyRule ..> Product : productId
+Phone ..> Person : personId
 PointsMovement --> MovementType
+PointsMovement ..> Customer : clientId
+PointsMovement ..> Sale : saleId
+PointsMovement ..> Appointment : appointmentId
+PointsMovement ..> LoyaltyRule : ruleId
 PriceHistory "1" *-- "*" PriceEntry
 ProductPriceEntry --|> PriceEntry
 ProductPriceEntry --> Money
 Sale --> PaymentMethod
 Sale --> SaleStatus
 Sale "1" *-- "*" SaleItem
+Sale ..> Customer : clientId
+Sale ..> Cashier : cashierId
+SaleItem ..> Product : productId
 ServicePriceEntry --|> PriceEntry
 ServicePriceEntry --> Money
 BusinessRuleException --|> DomainException
@@ -508,6 +526,7 @@ skinparam class {
   BorderColor #555555
 }
 hide empty members
+
 
 package "repository" {
   interface AppointmentRepository {
@@ -688,6 +707,7 @@ skinparam class {
   BorderColor #555555
 }
 hide empty members
+
 
 package "service" {
   class AppointmentService {

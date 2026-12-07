@@ -56,8 +56,20 @@ IFACE_METHOD = re.compile(
     r"^    (?:(?:default|static)\s+)?(?P<ret>[\w<>\[\], ?.]+?)\s+(?P<name>\w+)\s*\((?P<params>[^)]*)\)\s*;", re.M
 )
 JML_BLOCK = re.compile(r"/\*@.*?@\*/", re.S)
+# Referências por id entre entidades do domínio (o domínio guarda ids, não objetos): campo -> classe.
+ID_REFS = {
+    "personId": "Person", "clientId": "Customer", "barberId": "Barber", "cashierId": "Cashier",
+    "serviceId": "ServiceOffering", "productId": "Product", "ruleId": "LoyaltyRule",
+    "saleId": "Sale", "appointmentId": "Appointment",
+}
 # Invariantes de representação omitidas no slide (continuam no código e no diagrama completo).
 TECHNICAL = re.compile(r"^id >= 0$|\\typeof|\] != null\)$|items\.length|entries\.length")
+# Modelo do domínio para slide: as entidades e como se relacionam (sem membros).
+MODEL = [
+    "Person", "Customer", "Barber", "Cashier", "Phone", "Availability",
+    "ServiceOffering", "Product", "PriceHistory", "PriceEntry", "ServicePriceEntry", "ProductPriceEntry",
+    "Appointment", "AppointmentItem", "Sale", "SaleItem", "LoyaltyRule", "PointsMovement",
+]
 # Linhas do diagrama do núcleo (cada linha é uma fileira no slide).
 CORE_ROWS = [
     ["Money", "Percentage", "PriceEntry", "ServicePriceEntry", "ProductPriceEntry", "PriceHistory"],
@@ -222,7 +234,9 @@ def readable(invariant: str) -> str:
     return text.replace("\\", "")
 
 
-def relations(types: dict[str, JavaType], visible: set[str]) -> list[str]:
+def relations(types: dict[str, JavaType], visible: set[str], by_id: bool = False) -> list[str]:
+    """Herança, composição/associação por tipo de campo e, com ``by_id``, as referências por id
+    (``Appointment.clientId`` -> ``Customer``), desenhadas tracejadas com o nome do campo."""
     out = []
     for t in types.values():
         if t.name not in visible:
@@ -240,6 +254,11 @@ def relations(types: dict[str, JavaType], visible: set[str]) -> list[str]:
                     out.append(f'{t.name} "1" *-- "{ref[1]}" {ref[0]}')
                 else:
                     out.append(f"{t.name} --> {ref[0]}")
+        if by_id:
+            for name, typ in t.fields:
+                target = ID_REFS.get(name)
+                if typ == "int" and target in visible and target != t.name:
+                    out.append(f"{t.name} ..> {target} : {name}")
     return out
 
 
@@ -261,16 +280,16 @@ def grid(names: list[str], per_row: int) -> list[str]:
 
 def diagram(name: str, title: str, packages: list[tuple[str, dict[str, JavaType], bool]],
             extra: list[str] | None = None, invariants: bool = False, members: bool = True,
-            per_row: int = 0) -> str:
+            per_row: int = 0, by_id: bool = False, header_extra: str = "") -> str:
     visible = {n for _, ts, _ in packages for n in ts}
-    lines = [f"@startuml {name}", f"title {title}", HEADER, ""]
+    lines = [f"@startuml {name}", f"title {title}", HEADER, header_extra, ""]
     for label, ts, show in packages:
         lines.append(f'package "{label}" {{')
         for t in ts.values():
             lines += ["  " + line for line in render_type(t, members and show, invariants)]
         lines.append("}")
     all_types = {k: v for _, ts, _ in packages for k, v in ts.items()}
-    lines += relations(all_types, visible)
+    lines += relations(all_types, visible, by_id)
     lines += extra or []
     if per_row:
         for _, ts, _ in packages:
@@ -293,7 +312,8 @@ def main() -> None:
 
     # 1) Domínio completo
     dom = diagram("02-dominio", "SIG Barbershop — domínio (br.ufrn.sigbarbershop.domain)",
-                  [("domain", entities, True), ("exceções (HTTP)", exceptions, False)], per_row=8)
+                  [("domain", entities, True), ("exceções (HTTP)", exceptions, False)], per_row=8,
+                  by_id=True)
 
     # 2) Interfaces de repositório (contratos com atributos de modelo) e as entidades que guardam
     stored = {n: t for n, t in repos.items()}
@@ -339,8 +359,14 @@ def main() -> None:
     nucleo = diagram("02-nucleo-verificado",
                      "Núcleo verificado com OpenJML (ESC) — classes e invariantes de negócio",
                      [("domain (núcleo verificado)", core, False)], extra=rows, invariants=True, members=False)
+    model = {n: domain[n] for n in MODEL if n in domain}
+    modelo = diagram("02-modelo-dominio", "Modelo do domínio — entidades e referências por id",
+                     [("domain", model, False)], members=False, by_id=True,
+                     header_extra="skinparam linetype polyline\nskinparam nodesep 60\nskinparam ranksep 70\nscale 2")
     (OUT / "02-diagrama-classes-nucleo.puml").write_text(
-        "' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.\n\n" + nucleo,
+        "' Gerado por scripts/class-diagram.py a partir do código atual. Não edite à mão.\n"
+        "' Dois diagramas para slide: o modelo do domínio e o núcleo verificado com as invariantes.\n\n"
+        + modelo + "\n" + nucleo,
         encoding="utf-8")
 
     print(f"domínio: {len(entities)} tipos + {len(exceptions)} exceções; repositórios: {len(stored)}; "

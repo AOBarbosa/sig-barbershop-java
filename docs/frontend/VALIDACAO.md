@@ -4,7 +4,12 @@ Os testes Cypress do frontend original mockam a API, então não dizem nada sobr
 
 ## Resultado
 
-Executado em 06/12/2026, no Linux, com a API Java em memória (seed de `db/seed.sql`, `REPOSITORY=memory`) e o frontend original (Next.js 16) em modo de desenvolvimento.
+Executado em 06/12/2026, no Linux, em duas configurações, com **9/9 fluxos aprovados em ambas**:
+
+1. **`docker compose up` (critério de aceite):** MySQL 8 criado por `db/schema.sql` + `db/seed.sql`, API Java com `REPOSITORY=mysql` (repositórios JDBC, #47) e frontend original em modo de produção (`next build` + `next start`), todos em contêineres (#48). As capturas abaixo são desta execução.
+2. **API em memória** (`REPOSITORY=memory`) com o frontend em modo de desenvolvimento.
+
+Depois do roteiro no Docker, o banco confirma o que as telas mostraram: a venda 5 ficou `PAGA` com `valor_total` 70.00, o atendimento 7 ficou `CONCLUIDO`, e o `HISTORICO_PONTOS` ganhou um acúmulo com origem na venda 5 e outro com origem no atendimento 7 (decisão D1).
 
 | # | Fluxo | O que é conferido | Resultado | Evidência |
 |---|---|---|---|---|
@@ -20,13 +25,14 @@ Executado em 06/12/2026, no Linux, com a API Java em memória (seed de `db/seed.
 
 **Observação:** um cliente logado que abre uma tela da equipe (`/clientes`, `/vendas`...) é levado para a página inicial. Isso é o `middleware.ts` do frontend, não a API; a API responde 403 nessas rotas (testado em `RouteChecklistTest`).
 
-## Falta para fechar a issue
-
-O critério de aceite pede os fluxos contra a API **no docker-compose** (issue #48, depende da #47). Quando ela entrar, basta repetir o roteiro abaixo com `docker compose down -v && docker compose up` no lugar dos dois primeiros passos, e atualizar a tabela.
-
 ## Como repetir
 
-Pré-requisitos: JDK 21, Maven, Node 20+ e uma cópia do frontend original (`sig-barbershop/frontend`).
+**Com Docker (recomendado):** suba o stack com o banco zerado e rode só o passo 3:
+```bash
+docker compose down -v && docker compose up --build
+```
+
+**Sem Docker:** pré-requisitos JDK 21, Maven, Node 20+ e uma cópia do frontend original (`sig-barbershop/frontend`).
 
 1. API Java, recém-iniciada (os fluxos gravam dados e contam com os ids criados depois do seed):
    ```bash

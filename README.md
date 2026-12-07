@@ -167,7 +167,7 @@ scripts/package.sh --test      # gera dist/sig-barbershop-java-AAAAMMDD.zip e o 
 - [`docs/jml-guidelines.md`](docs/jml-guidelines.md) — diretrizes de especificação JML do projeto.
 - [`docs/jml-notes.md`](docs/jml-notes.md) — versão do OpenJML, comandos, restrições encontradas e o que não é provado.
 - [`docs/frontend/VALIDACAO.md`](docs/frontend/VALIDACAO.md) — fluxos do frontend original validados contra a API Java (roteiro Playwright e capturas).
-- [`docs/entrega/`](docs/entrega/) — pacote de entrega: descrição do problema, diagramas, trechos anotados, estratégia de verificação e roteiro da demo, métricas.
+- [`docs/entrega/`](docs/entrega/) — pacote de entrega: descrição do problema, diagramas, trechos anotados, estratégia de verificação e roteiro da demo, métricas, planilha de quantitativos, roteiro da apresentação e os slides (`07-slides.pdf`).
 
 ## Equipe
 André de Oliveira Barbosa e Fernando Simonetti Meira Pires de Araújo.

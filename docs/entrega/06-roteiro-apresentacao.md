@@ -100,4 +100,4 @@ Roteiro para a entrega em sala (07 ou 09/12), na ordem que o professor pede: **d
 
 - Projeto Java com as anotações JML: `scripts/package.sh --test` gera o zip a partir do repositório e o testa.
 - Planilha de quantitativos: `docs/entrega/planilha-quantitativos.xlsx`.
-- Slides: exportar o deck em PDF (e, se quiserem, `.pptx`) e colocar no zip.
+- Slides: `docs/entrega/07-slides.pdf` (exportado do deck). Se os slides mudarem, exporte de novo e substitua o arquivo.

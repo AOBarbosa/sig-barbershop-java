@@ -33,3 +33,7 @@ docs/verification/logs/*.log
 verification/frontend/node_modules/
 verification/frontend/package-lock.json
 docs/frontend/img/*.png
+
+# Python
+__pycache__/
+*.pyc
